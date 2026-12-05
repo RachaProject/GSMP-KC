@@ -49,3 +49,26 @@ input,select{font:inherit;font-weight:400;padding:9px 11px;border:1px solid #C9D
 .note.ok{color:var(--g);background:var(--g2);padding:10px 12px;border-radius:10px}
 .actions{display:flex;flex-direction:column;gap:12px;align-items:flex-start}
 .empty{padding:24px;text-align:center;color:var(--mut)}
+
+/* ประมาณการตามเล่ม */
+.est{background:var(--g2);border-radius:12px;padding:10px 12px;margin:0 0 12px;font-size:14px}
+.est summary{cursor:pointer;font-weight:600;color:var(--g)}
+.est table{width:100%;border-collapse:collapse;margin-top:6px}
+.est td,.est th{padding:3px 6px;border-bottom:1px solid #D5E2DA;text-align:left}
+.est .r{text-align:right}
+/* รายการย่อย */
+.tbl tr.sub td{background:#F7F9F8;border-bottom:1px dashed #E2E7E4}
+.tbl tr.sub input{min-height:34px}
+.sub-grid{display:grid;grid-template-columns:2fr 70px 70px 90px 90px auto;gap:6px;align-items:center}
+/* ปฏิทิน */
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin:12px 0}
+.cal .dow{font-weight:600;color:var(--mut);text-align:center;font-size:13px}
+.cal .day{background:#fff;border:1px solid var(--line);border-radius:10px;min-height:92px;padding:4px;font-size:12px;overflow:hidden}
+.cal .day.out{opacity:.45}
+.cal .day.today{border-color:var(--g);border-width:2px}
+.cal .num{font-weight:600;font-size:13px}
+.ev{display:block;border-radius:6px;padding:1px 5px;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#fff;font-style:normal}
+.ev.lo{background:#2F6FA8}.ev.up{background:#1F5F4A}.ev.dl{background:#A4580E}
+.legend{display:flex;gap:8px;align-items:center;font-size:13px;color:var(--mut)}
+.legend .ev{display:inline-block;width:14px;height:14px;padding:0;margin:0}
+@media (max-width:640px){.cal .day{min-height:64px}.ev{font-size:10px}}

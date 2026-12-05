@@ -40,6 +40,7 @@ async function load() {
     if (cfg.url) {
       S.data = await api('GET');
       S.live = true;
+      if (!S.data.estimates) S.data.estimates = (await (await fetch('data/base.json')).json()).estimates || [];
       conn.textContent = 'เชื่อมบัญชีคุมงบแล้ว';
       conn.className = 'pill ok';
     } else throw new Error('offline');
@@ -51,6 +52,7 @@ async function load() {
   }
   renderActs();
   renderLedger();
+  renderCal();
 }
 
 // ---------- หน้า กิจกรรม ----------
@@ -110,7 +112,9 @@ function openForm(code) {
   $('#f-vp').innerHTML = vps.map(x => `<option value="${esc(x['บทบาท'])}" ${x['บทบาท'].endsWith('วิชาการ') ? 'selected' : ''}>${esc(x['ชื่อ'])} (${esc(x['บทบาท'].replace('รองผู้อำนวยการกลุ่มบริหาร', ''))})</option>`).join('');
   ['checker1', 'checker2', 'checker3'].forEach(id => $('#f-' + id).innerHTML = teacherOptions(''));
   $('#f-plan_used').value = usedOf(a);
-  { const t = termOf($('#f-date').value); $('#f-term').value = t.term; $('#f-acad').value = t.year; }
+  $('#f-act_start').value = ''; $('#f-act_end').value = ''; $('#f-place').value = '';
+  actChanged();
+  renderEst(a);
   $('#f-record').checked = S.live;
   $('#f-record').disabled = !S.live;
   $('#gen-msg').textContent = '';
@@ -118,19 +122,66 @@ function openForm(code) {
   show('form');
 }
 
+// วันที่ดำเนินการจากปฏิทิน -> ข้อความในบันทึก + ภาคเรียน
+function actChanged() {
+  const s0 = $('#f-act_start').value, e0 = $('#f-act_end').value;
+  $('#f-act_text').textContent = s0 ? 'ข้อความในบันทึก: วันที่ ' + rangeText(s0, e0 || s0) : 'ยังไม่ได้เลือกวันที่ (ในบันทึกจะเว้นเป็นจุดไว้)';
+  const t = termOf(s0 || $('#f-date').value); $('#f-term').value = t.term; $('#f-acad').value = t.year;
+}
+
+// ประมาณการตามเล่มโครงการ (ดูเทียบอย่างเดียว)
+function renderEst(a) {
+  const rows = (S.data.estimates || []).filter(r => r['รหัส'] === a[H.code]);
+  const box = $('#est-box');
+  if (!rows.length) { box.innerHTML = '<div class="est muted">ยังไม่มีประมาณการตามเล่มโครงการของกิจกรรมนี้ (เพิ่มได้ในแท็บ "ประมาณการโครงการ" ของชีต)</div>'; return; }
+  const sum = rows.reduce((x, r) => x + num(r['จำนวนเงิน (บาท)']), 0);
+  let cls = '';
+  const body = rows.map(r => {
+    const head = r['ระดับชั้น'] !== cls ? (cls = r['ระดับชั้น'], `<tr><th colspan="3">ระดับชั้น ${esc(cls)}</th></tr>`) : '';
+    const q = r['จำนวน'] !== '' && r['จำนวน'] != null ? ` (${r['จำนวน']} ${esc(r['หน่วย'] || '')} × ${Thai.money(num(r['ราคาต่อหน่วย']))} บาท)` : '';
+    return head + `<tr><td>${esc(r['ลำดับ'])}</td><td>${esc(r['รายการ'])}${q}</td><td class="r">${Thai.money(num(r['จำนวนเงิน (บาท)']))}</td></tr>`;
+  }).join('');
+  const book = String(a[H.budget]).trim() === '' ? sum : num(a[H.budget]);
+  const diff = Math.abs(book - sum) >= 1 ? ` · ผลรวมรายการ ${Thai.money(sum)} บาท (ต่างจากงบในเล่มเพราะปัดเศษ/ตัวเลขในเล่ม)` : '';
+  box.innerHTML = `<details class="est" open><summary>ประมาณการในเล่มโครงการ · งบ ${Thai.money(book)} บาท (ดูเทียบ ไม่ได้ใส่ลงเอกสาร)${diff}</summary><table>${body}</table></details>`;
+}
+
+const amountOf = it => it.subs && it.subs.length ? it.subs.reduce((x, u) => x + (Number(String(u.qty).replace(/,/g, '')) || 0) * (Number(String(u.price).replace(/,/g, '')) || 0), 0) : (Number(String(it.amount).replace(/,/g, '')) || 0);
+
 function renderItems() {
-  $('#items tbody').innerHTML = S.items.map((it, i) => `<tr>
+  const rowsHtml = S.items.map((it, i) => {
+    const has = it.subs && it.subs.length;
+    const main = `<tr>
     <td>${i + 1}</td>
     <td><input data-i="${i}" data-k="name" value="${esc(it.name)}" placeholder="เช่น ค่าอาหารและอาหารว่าง (30 คน × 120 บาท)"></td>
-    <td><input data-i="${i}" data-k="amount" value="${esc(it.amount)}" inputmode="decimal" class="r"></td>
+    <td><input data-i="${i}" data-k="amount" value="${has ? Thai.money(amountOf(it)) : esc(it.amount)}" inputmode="decimal" class="r" ${has ? 'readonly title="ยอดรวมจากรายการย่อย"' : ''}></td>
     <td><input data-i="${i}" data-k="note" value="${esc(it.note)}"></td>
-    <td><button class="link" data-del="${i}" aria-label="ลบรายการที่ ${i + 1}">ลบ</button></td></tr>`).join('');
-  $$('#items input').forEach(inp => inp.oninput = () => { S.items[inp.dataset.i][inp.dataset.k] = inp.value; updateTotal(); });
+    <td style="white-space:nowrap"><button class="link" data-split="${i}">${has ? 'เพิ่มรายการย่อย' : 'แจกแจงรายการ'}</button> · <button class="link" data-del="${i}" aria-label="ลบรายการที่ ${i + 1}">ลบ</button></td></tr>`;
+    const subs = (it.subs || []).map((u, j) => `<tr class="sub"><td></td><td colspan="4"><div class="sub-grid">
+      <input data-si="${i}" data-sj="${j}" data-sk="name" value="${esc(u.name)}" placeholder="- ชื่อวัสดุ เช่น กระดาษ A4" aria-label="ชื่อรายการย่อย">
+      <input data-si="${i}" data-sj="${j}" data-sk="qty" value="${esc(u.qty)}" inputmode="decimal" class="r" placeholder="จำนวน" aria-label="จำนวน">
+      <input data-si="${i}" data-sj="${j}" data-sk="unit" value="${esc(u.unit)}" placeholder="หน่วย" aria-label="หน่วย">
+      <input data-si="${i}" data-sj="${j}" data-sk="price" value="${esc(u.price)}" inputmode="decimal" class="r" placeholder="บาท/หน่วย" aria-label="ราคาต่อหน่วย">
+      <span class="r" data-sline="${i}-${j}">${Thai.money((Number(String(u.qty).replace(/,/g, '')) || 0) * (Number(String(u.price).replace(/,/g, '')) || 0))}</span>
+      <button class="link" data-sdel="${i}-${j}">ลบ</button></div></td></tr>`).join('');
+    return main + subs;
+  }).join('');
+  $('#items tbody').innerHTML = rowsHtml;
+  $$('#items input[data-k]').forEach(inp => inp.oninput = () => { S.items[inp.dataset.i][inp.dataset.k] = inp.value; updateTotal(); });
+  $$('#items input[data-sk]').forEach(inp => inp.oninput = () => {
+    const it = S.items[inp.dataset.si], u = it.subs[inp.dataset.sj];
+    u[inp.dataset.sk] = inp.value;
+    $(`[data-sline="${inp.dataset.si}-${inp.dataset.sj}"]`).textContent = Thai.money((Number(String(u.qty).replace(/,/g, '')) || 0) * (Number(String(u.price).replace(/,/g, '')) || 0));
+    $(`#items input[data-i="${inp.dataset.si}"][data-k="amount"]`).value = Thai.money(amountOf(it));
+    updateTotal();
+  });
+  $$('[data-split]').forEach(b => b.onclick = () => { const it = S.items[+b.dataset.split]; (it.subs = it.subs || []).push({ name: '', qty: '', unit: '', price: '' }); renderItems(); });
+  $$('[data-sdel]').forEach(b => b.onclick = () => { const [i, j] = b.dataset.sdel.split('-').map(Number); S.items[i].subs.splice(j, 1); renderItems(); });
   $$('[data-del]').forEach(b => b.onclick = () => { S.items.splice(+b.dataset.del, 1); if (!S.items.length) S.items.push({ name: '', amount: '', note: '' }); renderItems(); });
   updateTotal();
 }
 
-function total() { return S.items.reduce((s, it) => s + (Number(String(it.amount).replace(/,/g, '')) || 0), 0); }
+function total() { return S.items.reduce((s, it) => s + amountOf(it), 0); }
 
 function updateTotal() {
   const t = total(), a = S.act;
@@ -161,9 +212,13 @@ function usedOf(a) { return String(a[H.budget]).trim() === '' ? '' : String(num(
 
 // ข้อมูลบันทึกขออนุญาตดำเนินกิจกรรม (ใช้ทั้งหน้าขออนุญาตและหน้าไปราชการ)
 function approvalData(a, items, o) {
-  const lv = a[H.level], d = Thai.thDate(o.date || new Date()), t = items.reduce((x, it) => x + (Number(String(it.amount).replace(/,/g, '')) || 0), 0);
+  const lv = a[H.level], d = Thai.thDate(o.date || new Date()), t = items.reduce((x, it) => x + amountOf(it), 0);
   const dots = '..................................................';
-  const rows = items.map((it, i) => ({ no: String(i + 1), name: it.name, amount: Thai.money(Number(String(it.amount).replace(/,/g, '')) || 0), note: it.note || '' }));
+  const nm = v => Number(String(v ?? '').replace(/,/g, '')) || 0;
+  const rows = items.flatMap((it, i) => [
+    { no: String(i + 1), name: it.name, amount: Thai.money(amountOf(it)), note: it.note || '' },
+    ...(it.subs || []).filter(u => u.name).map(u => ({ no: '', name: `- ${u.name}${u.qty ? ` ${u.qty} ${u.unit || ''} × ${Thai.money(nm(u.price))} บาท` : ''}`, amount: Thai.money(nm(u.qty) * nm(u.price)), note: '' })),
+  ]);
   while (rows.length < 15) rows.push({ no: '', name: '', amount: '', note: '' });
   const noBudget = String(a[H.budget]).trim() === '';
   const used = String(o.used ?? '').trim();
@@ -193,17 +248,19 @@ async function genApproval() {
   const d = Thai.thDate($('#f-date').value || new Date());
   const data = approvalData(a, items, {
     date: $('#f-date').value, admin_group: $('#f-admin_group').value, unit: $('#f-unit').value, doc_no: $('#f-doc_no').value,
-    budget_year: $('#f-budget_year').value, act_date: $('#f-act_date').value, term: $('#f-term').value, acadYear: $('#f-acad').value, vpRole: $('#f-vp').value, used: $('#f-plan_used').value,
+    budget_year: $('#f-budget_year').value, act_date: $('#f-act_start').value ? rangeText($('#f-act_start').value, $('#f-act_end').value || $('#f-act_start').value) : '', term: $('#f-term').value, acadYear: $('#f-acad').value, vpRole: $('#f-vp').value, used: $('#f-plan_used').value,
     checkers: [$('#f-checker1').value, $('#f-checker2').value, $('#f-checker3').value],
   });
   try {
     const blob = await fillDocx('templates/approval.docx', data);
     download(blob, `ขออนุญาตดำเนินกิจกรรม-${a[H.code]}-${a[H.name]}.docx`.replace(/[^\p{L}\p{M}\p{N}\s._-]/gu, ''));
     msg.className = 'note ok'; msg.textContent = 'ดาวน์โหลดเอกสารแล้ว';
+    if (!S.live && $('#f-act_start').value) addLocalEvent({ code: a[H.code], title: a[H.name], start: $('#f-act_start').value, end: $('#f-act_end').value || $('#f-act_start').value, place: $('#f-place').value, kind: 'กิจกรรม' });
     if ($('#f-record').checked && S.live) {
       const r = await api('POST', { action: 'addPayment', row: {
         year: d.year, activity: a[H.code], date: $('#f-date').value, title: 'ขออนุญาตดำเนินกิจกรรม ' + a[H.name],
         requester: a[H.owner], amount: t, borrow: 'ไม่ยืม', status: 'ขออนุมัติ',
+        start: $('#f-act_start').value, end: $('#f-act_end').value || $('#f-act_start').value, place: $('#f-place').value, kind: 'กิจกรรม',
       } });
       msg.textContent += ` · บันทึกลงบัญชีคุมงบแล้ว (เลขที่รายการ ${r.id})`;
       await load();
@@ -415,10 +472,12 @@ async function genTravel() {
     if (apData) { k++; download(await fillDocx('templates/approval.docx', apData), safeName(`1 ขออนุญาตดำเนินกิจกรรม-${src[H.code]}-ค่าไปราชการ-${tag}.docx`)); }
     if (tpData) { k++; download(await fillDocx('templates/tp03.docx', tpData), safeName(`4 งานยานพาหนะ-ทป03 ขอใช้รถราชการ-${tag}.docx`)); }
     msg.className = 'note ok'; msg.textContent = `ดาวน์โหลดเอกสาร ${k} ฉบับแล้ว`;
+    if (!S.live) addLocalEvent({ code: a[H.code], title: 'ไปราชการ: ' + $('#t-subject').value, start: $('#t-start').value, end: $('#t-end').value || $('#t-start').value, place: $('#t-place').value, kind: 'ไปราชการ' });
     if ($('#t-record').checked && S.live && x.total) {
       const r = await api('POST', { action: 'addPayment', row: {
         year: d.year, activity: $('#t-src').value, date: $('#t-date').value, title: 'ไปราชการ: ' + $('#t-subject').value,
         requester: req, amount: x.total, borrow: 'ไม่ยืม', status: 'ขออนุมัติ', note: 'กิจกรรม ' + a[H.code],
+        start: $('#t-start').value, end: $('#t-end').value || $('#t-start').value, place: $('#t-place').value, kind: 'ไปราชการ',
       } });
       msg.textContent += ` · บันทึกลงบัญชีคุมงบแล้ว (เลขที่รายการ ${r.id})`;
       await load();
@@ -464,6 +523,45 @@ function renderLedger() {
 }
 function alertBox(m) { const n = $('#gen-msg') || document.body; n.className = 'note warn'; n.textContent = m; }
 
+// ---------- ปฏิทินงาน ----------
+// ข้อมูลมาจากรายการในบัญชีคุมงบ (คอลัมน์ วันเริ่ม/วันสิ้นสุด/สถานที่/ประเภท) ถ้ายังไม่เชื่อมชีต ใช้รายการที่ออกในรอบนี้
+S.events = [];
+S.calMonth = (() => { const d = new Date(); return new Date(d.getFullYear(), d.getMonth(), 1); })();
+const SCHOOL_VENUES = /หอประชุม|ห้องประชุม|ห้องเกียรติยศ|ห้องสมุด|ห้องบูรณาการ|ห้องคอม|โดม|อาคารกีฬา|โรงเรียนกุดชุมวิทยาคม/;
+function addLocalEvent(e) { S.events.push(e); renderCal(); }
+function isoDay(d) { return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; }
+function minusWorkdays(iso, n) { const d = new Date(iso); while (n > 0) { d.setDate(d.getDate() - 1); if (d.getDay() % 6) n--; } return isoDay(d); }
+function calEvents() {
+  const fromSheet = (S.data?.payments || []).filter(p => p['วันเริ่ม'] && p['สถานะ'] !== 'ยกเลิก').map(p => ({
+    code: p['รหัสกิจกรรม'], title: p['รายการ/เรื่อง'], start: String(p['วันเริ่ม']).slice(0, 10), end: String(p['วันสิ้นสุด'] || p['วันเริ่ม']).slice(0, 10), place: p['สถานที่'], kind: p['ประเภท'],
+  }));
+  const ev = [...fromSheet, ...S.events].map(e => ({ ...e, cls: String(e.code).startsWith('ต') ? 'lo' : 'up' }));
+  // กำหนดยื่น ทป.01 ขอใช้สถานที่ในโรงเรียน: ล่วงหน้า 3 วันทำการ
+  ev.filter(e => e.kind === 'กิจกรรม' && SCHOOL_VENUES.test(e.place || '')).forEach(e => {
+    const dl = minusWorkdays(e.start, 3);
+    ev.push({ code: e.code, title: 'กำหนดยื่น ทป.01 ขอใช้สถานที่: ' + e.title, start: dl, end: dl, kind: 'กำหนดส่ง', cls: 'dl' });
+  });
+  return ev;
+}
+function renderCal() {
+  if (!$('#cal')) return;
+  const m = S.calMonth, ev = calEvents();
+  $('#cal-title').textContent = `${Thai.MONTHS[m.getMonth()]} ${m.getFullYear() + 543}`;
+  const first = new Date(m.getFullYear(), m.getMonth(), 1), start = new Date(first); start.setDate(1 - first.getDay());
+  const today = isoDay(new Date());
+  let html = ['อา', 'จ', 'อ', 'พ', 'พฤ', 'ศ', 'ส'].map(d => `<div class="dow">${d}</div>`).join('');
+  for (let i = 0; i < 42; i++) {
+    const d = new Date(start); d.setDate(start.getDate() + i); const k = isoDay(d);
+    const todays = ev.filter(e => e.start <= k && k <= e.end);
+    html += `<div class="day ${d.getMonth() !== m.getMonth() ? 'out' : ''} ${k === today ? 'today' : ''}"><div class="num">${d.getDate()}</div>${todays.map(e => `<i class="ev ${e.cls}" title="${esc(e.code + ' ' + e.title + (e.place ? ' · ' + e.place : ''))}">${esc(e.title)}</i>`).join('')}</div>`;
+  }
+  $('#cal').innerHTML = html;
+  const mk = `${m.getFullYear()}-${String(m.getMonth() + 1).padStart(2, '0')}`;
+  const list = ev.filter(e => e.start.slice(0, 7) <= mk && mk <= e.end.slice(0, 7)).sort((x, y) => x.start.localeCompare(y.start));
+  $('#cal-list').innerHTML = `<h2>รายการเดือนนี้</h2>` + (list.length ? '<ul>' + list.map(e => `<li><b>${esc(rangeText(e.start, e.end))}</b> · ${esc(e.code)} ${esc(e.title)}${e.place ? ' · ' + esc(e.place) : ''}</li>`).join('') + '</ul>'
+    : `<p class="muted">ยังไม่มีงานในเดือนนี้${S.live ? '' : ' (ยังไม่เชื่อมชีต ปฏิทินแสดงเฉพาะรายการที่ออกเอกสารในรอบนี้)'}</p>`);
+}
+
 // ---------- การนำทาง ----------
 function show(view) {
   $$('.view').forEach(v => v.hidden = v.id !== 'view-' + view);
@@ -477,7 +575,10 @@ document.addEventListener('DOMContentLoaded', () => {
   $('#only-test').onchange = e => { S.onlyTest = e.target.checked; renderActs(); };
   $('#add-item').onclick = () => { S.items.push({ name: '', amount: '', note: '' }); renderItems(); };
   $('#gen-approval').onclick = genApproval;
-  $('#f-date').addEventListener('change', () => { const t = termOf($('#f-date').value); $('#f-term').value = t.term; $('#f-acad').value = t.year; });
+  ['#f-act_start', '#f-act_end'].forEach(id => $(id).addEventListener('change', actChanged));
+  $('#cal-prev').onclick = () => { S.calMonth = new Date(S.calMonth.getFullYear(), S.calMonth.getMonth() - 1, 1); renderCal(); };
+  $('#cal-next').onclick = () => { S.calMonth = new Date(S.calMonth.getFullYear(), S.calMonth.getMonth() + 1, 1); renderCal(); };
+  $('#f-date').addEventListener('change', actChanged);
   $('#gen-travel').onclick = genTravel;
   $('#add-person').onclick = () => { S.people.push({ name: '', position: 'ครู', allow: true }); renderPeople(); };
   $('#t-night').onchange = applyNight;

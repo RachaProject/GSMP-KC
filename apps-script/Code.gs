@@ -11,11 +11,11 @@
  * ทุกคำขอต้องมี key ตรงกับ KEY จึงจะอ่านหรือเขียนได้
  */
 
-const TAB = { act: 'กิจกรรม', pay: 'การเบิก', teacher: 'ครู', signer: 'ผู้ลงนาม', student: 'นักเรียน' };
+const TAB = { act: 'กิจกรรม', pay: 'การเบิก', teacher: 'ครู', signer: 'ผู้ลงนาม', student: 'นักเรียน', est: 'ประมาณการโครงการ' };
 
 // คอลัมน์แท็บการเบิก (K = เงินคืน เป็นสูตร ห้ามเขียนทับ)
 const PAY_COLS = ['id', 'activity', 'date', 'title', 'requester', 'amount', 'borrow', 'borrower',
-  'contract', 'actual', 'refund', 'status', 'closedDate', 'note'];
+  'contract', 'actual', 'refund', 'status', 'closedDate', 'note', 'start', 'end', 'place', 'kind'];
 
 function doGet(e) {
   return handle_(() => {
@@ -27,6 +27,7 @@ function doGet(e) {
       payments: rows_(TAB.pay),
       teachers: rows_(TAB.teacher),
       signers: rows_(TAB.signer),
+      estimates: SpreadsheetApp.getActive().getSheetByName(TAB.est) ? rows_(TAB.est) : [],
       at: new Date().toISOString(),
     };
   });
@@ -60,6 +61,8 @@ function addPayment_(row) {
     row.actual === undefined || row.actual === '' ? '' : Number(row.actual)];
   sh.getRange(r, 1, 1, 10).setValues([left]);
   sh.getRange(r, 12, 1, 3).setValues([[row.status || 'ขออนุมัติ', row.closedDate || '', row.note || '']]);
+  // O–R: วันเริ่ม วันสิ้นสุด สถานที่ ประเภท (ใช้ทำปฏิทินงาน)
+  sh.getRange(r, 15, 1, 4).setValues([[row.start ? "'" + row.start : '', row.end ? "'" + row.end : '', row.place || '', row.kind || '']]); // เก็บวันที่เป็นข้อความ YYYY-MM-DD
   return { ok: true, id: id, row: r };
 }
 

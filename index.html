@@ -6,7 +6,7 @@
 <title>GSMP-KC · ระบบเอกสารห้องเรียนพิเศษวิทย์–คณิต</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=13">
+<link rel="stylesheet" href="style.css?v=15">
 </head>
 <body>
 <header class="top">
@@ -25,6 +25,7 @@
 <nav class="tabs" aria-label="เมนูหลัก">
   <button data-view="acts" class="on">กิจกรรม</button>
   <button data-view="ledger">บัญชีคุมงบ</button>
+  <button data-view="calendar">ปฏิทินงาน</button>
   <button data-view="settings">ตั้งค่า</button>
 </nav>
 
@@ -51,7 +52,10 @@
         <label>ลงวันที่ <input id="f-date" type="date"></label>
         <label>กลุ่มบริหารงาน <input id="f-admin_group" value="วิชาการ"></label>
         <label>กลุ่มสาระ/งาน <input id="f-unit"></label>
-        <label class="wide">วันที่ดำเนินการ (ข้อความในบันทึก) <input id="f-act_date" placeholder="เช่น 28–30 เดือนมกราคม พ.ศ. 2570"></label>
+        <label>วันเริ่มดำเนินการ <input id="f-act_start" type="date"></label>
+        <label>วันสิ้นสุด (วันเดียวเว้นได้) <input id="f-act_end" type="date"></label>
+        <label class="wide">สถานที่ (ใช้ในปฏิทินงาน) <input id="f-place" placeholder="เช่น หอประชุมจามจุรี"></label>
+        <div class="wide muted small" id="f-act_text"></div>
         <label>ปีงบประมาณ <input id="f-budget_year" value="2569"></label>
         <label>ภาคเรียนที่ขอใช้ <select id="f-term"><option>1</option><option>2</option></select></label>
         <label>ปีการศึกษา <input id="f-acad" inputmode="numeric"></label>
@@ -62,6 +66,7 @@
 
     <div class="card">
       <h2>ข. ประมาณการค่าใช้จ่ายแนบท้าย</h2>
+      <div id="est-box"></div>
       <div class="scroll">
         <table class="tbl" id="items">
           <thead><tr><th>ที่</th><th>รายการ</th><th class="r">จำนวนเงิน (บาท)</th><th>หมายเหตุ</th><th></th></tr></thead>
@@ -174,6 +179,17 @@
   </section>
 
   <!-- ตั้งค่า -->
+  <section id="view-calendar" class="view" hidden>
+    <div class="row wrap gap" style="align-items:center">
+      <button class="btn ghost" id="cal-prev" aria-label="เดือนก่อน">‹</button>
+      <h1 id="cal-title" style="margin:0;min-width:220px;text-align:center"></h1>
+      <button class="btn ghost" id="cal-next" aria-label="เดือนถัดไป">›</button>
+      <span class="legend"><i class="ev lo"></i> ม.ต้น <i class="ev up"></i> ม.ปลาย <i class="ev dl"></i> กำหนดส่ง</span>
+    </div>
+    <div class="cal" id="cal"></div>
+    <div class="card" id="cal-list"></div>
+  </section>
+
   <section id="view-settings" class="view" hidden>
     <div class="card">
       <h2>เชื่อมบัญชีคุมงบ (Google Sheet)</h2>
@@ -190,7 +206,7 @@
 
 <script src="lib/pizzip.min.js"></script>
 <script src="lib/docxtemplater.min.js"></script>
-<script src="lib/thai.js?v=13"></script>
-<script src="app.js?v=13"></script>
+<script src="lib/thai.js?v=15"></script>
+<script src="app.js?v=15"></script>
 </body>
 </html>
