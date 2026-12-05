@@ -6,7 +6,7 @@
 <title>GSMP-KC · ระบบเอกสารห้องเรียนพิเศษวิทย์–คณิต</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=8">
+<link rel="stylesheet" href="style.css?v=9">
 </head>
 <body>
 <header class="top">
@@ -53,6 +53,8 @@
         <label>กลุ่มสาระ/งาน <input id="f-unit"></label>
         <label class="wide">วันที่ดำเนินการ (ข้อความในบันทึก) <input id="f-act_date" placeholder="เช่น 28–30 เดือนมกราคม พ.ศ. 2570"></label>
         <label>ปีงบประมาณ <input id="f-budget_year" value="2569"></label>
+        <label>ภาคเรียนที่ขอใช้ <select id="f-term"><option>1</option><option>2</option></select></label>
+        <label>ปีการศึกษา <input id="f-acad" inputmode="numeric"></label>
         <label>รองผู้อำนวยการที่เสนอ <select id="f-vp"></select></label>
         <label>ใช้ไปแล้ว (บาท) <input id="f-plan_used" inputmode="decimal" placeholder="ระบบเติมจากบัญชีคุม แก้ได้"></label>
       </div>
@@ -188,7 +190,7 @@
 
 <script src="lib/pizzip.min.js"></script>
 <script src="lib/docxtemplater.min.js"></script>
-<script src="lib/thai.js?v=8"></script>
-<script src="app.js?v=8"></script>
+<script src="lib/thai.js?v=9"></script>
+<script src="app.js?v=9"></script>
 </body>
 </html>

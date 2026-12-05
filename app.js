@@ -110,6 +110,7 @@ function openForm(code) {
   $('#f-vp').innerHTML = vps.map(x => `<option value="${esc(x['บทบาท'])}" ${x['บทบาท'].endsWith('วิชาการ') ? 'selected' : ''}>${esc(x['ชื่อ'])} (${esc(x['บทบาท'].replace('รองผู้อำนวยการกลุ่มบริหาร', ''))})</option>`).join('');
   ['checker1', 'checker2', 'checker3'].forEach(id => $('#f-' + id).innerHTML = teacherOptions(''));
   $('#f-plan_used').value = usedOf(a);
+  { const t = termOf($('#f-date').value); $('#f-term').value = t.term; $('#f-acad').value = t.year; }
   $('#f-record').checked = S.live;
   $('#f-record').disabled = !S.live;
   $('#gen-msg').textContent = '';
@@ -151,6 +152,11 @@ function updateTotal() {
 }
 
 // ยอด "ใช้ไปแล้ว" ตั้งต้นจากบัญชีคุม (ปิดรายการแล้ว + กันไว้) ผู้ใช้แก้ได้
+// ภาคเรียนตามวันที่ขอใช้: พ.ค.–ต.ค. = ภาคเรียนที่ 1, พ.ย.–เม.ย. = ภาคเรียนที่ 2 (ปีการศึกษาเริ่ม พ.ค.)
+function termOf(v) {
+  const d = v ? new Date(v) : new Date(), m = d.getMonth() + 1, be = d.getFullYear() + 543;
+  return m >= 5 && m <= 10 ? { term: '1', year: String(be) } : { term: '2', year: String(m >= 11 ? be : be - 1) };
+}
 function usedOf(a) { return String(a[H.budget]).trim() === '' ? '' : String(num(a[H.used]) + num(a[H.held])); }
 
 // ข้อมูลบันทึกขออนุญาตดำเนินกิจกรรม (ใช้ทั้งหน้าขออนุญาตและหน้าไปราชการ)
@@ -167,7 +173,7 @@ function approvalData(a, items, o) {
     doc_no: o.doc_no || '........', doc_year: d.year, day: d.day, month: d.month, year: d.year,
     program: 'วิทยาศาสตร์ คณิตศาสตร์ ' + lv, project: PROJECT(lv), activity: a[H.name],
     budget_year: o.budget_year || '2569', act_date: o.act_date || '..............................',
-    term: String(a[H.term]), academic_year: String(a[H.year]), amount: Thai.money(t),
+    term: o.term || String(a[H.term]), academic_year: o.acadYear || String(a[H.year]), amount: Thai.money(t),
     owner_name: a[H.owner], vp_name: signer(o.vpRole), vp_group: o.vpRole.replace('รองผู้อำนวยการกลุ่มบริหาร', ''),
     plan_allocated: noBudget ? '..........' : Thai.money(num(a[H.budget])),
     plan_used: used === '' ? '..........' : Thai.money(num(used)),
@@ -187,7 +193,7 @@ async function genApproval() {
   const d = Thai.thDate($('#f-date').value || new Date());
   const data = approvalData(a, items, {
     date: $('#f-date').value, admin_group: $('#f-admin_group').value, unit: $('#f-unit').value, doc_no: $('#f-doc_no').value,
-    budget_year: $('#f-budget_year').value, act_date: $('#f-act_date').value, vpRole: $('#f-vp').value, used: $('#f-plan_used').value,
+    budget_year: $('#f-budget_year').value, act_date: $('#f-act_date').value, term: $('#f-term').value, acadYear: $('#f-acad').value, vpRole: $('#f-vp').value, used: $('#f-plan_used').value,
     checkers: [$('#f-checker1').value, $('#f-checker2').value, $('#f-checker3').value],
   });
   try {
@@ -383,6 +389,7 @@ async function genTravel() {
   if (x.rTotal) items.push({ name: 'ค่าลงทะเบียน', amount: x.rTotal });
   const apData = src && items.length ? approvalData(src, items, {
     date: $('#t-date').value, vpRole: 'รองผู้อำนวยการกลุ่มบริหารวิชาการ', used: $('#t-src_used').value,
+    term: termOf($('#t-start').value).term, acadYear: termOf($('#t-start').value).year,
     act_date: rangeText($('#t-start').value, $('#t-end').value),
   }) : null;
   // ทป.03 ขอใช้รถยนต์ราชการ
@@ -470,6 +477,7 @@ document.addEventListener('DOMContentLoaded', () => {
   $('#only-test').onchange = e => { S.onlyTest = e.target.checked; renderActs(); };
   $('#add-item').onclick = () => { S.items.push({ name: '', amount: '', note: '' }); renderItems(); };
   $('#gen-approval').onclick = genApproval;
+  $('#f-date').addEventListener('change', () => { const t = termOf($('#f-date').value); $('#f-term').value = t.term; $('#f-acad').value = t.year; });
   $('#gen-travel').onclick = genTravel;
   $('#add-person').onclick = () => { S.people.push({ name: '', position: 'ครู', allow: true }); renderPeople(); };
   $('#t-night').onchange = applyNight;
