@@ -6,7 +6,7 @@
 <title>GSMP-KC · ระบบเอกสารห้องเรียนพิเศษวิทย์–คณิต</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=27">
+<link rel="stylesheet" href="style.css?v=28">
 </head>
 <body>
 <header class="top">
@@ -371,12 +371,19 @@
       <button class="btn" id="cp-go">เปลี่ยน PIN</button>
       <div id="cp-msg" class="note"></div>
     </div>
-    <div class="card">
+    <div class="card" id="admin-wrap" hidden>
+      <h2>หลังบ้าน (หัวหน้าวิชาการ/หัวหน้าห้องเรียนพิเศษ)</h2>
+      <div class="fields">
+        <label>รหัสผู้ดูแล <input id="s-admin" type="password" placeholder="เว้นว่างได้"></label>
+      </div>
+      <button class="btn" id="a-save">บันทึกรหัสผู้ดูแล</button>
+      <div id="a-msg" class="note"></div>
+    </div>
+    <div class="card" id="url-card">
       <h2>เชื่อมบัญชีคุมงบ (Google Sheet)</h2>
-      <p class="muted">ปกติไม่ต้องแก้ ระบบใช้ URL ที่ตั้งไว้ใน config.js · รหัสผู้ดูแลใช้เฉพาะหัวหน้าวิชาการ/หัวหน้าห้องเรียนพิเศษ (ต้องเข้าสู่ระบบก่อน)</p>
+      <p class="muted">ใส่ URL ของ Apps Script ที่ลงท้ายด้วย /exec (ใช้เมื่อยังไม่ได้ตั้งใน config.js)</p>
       <div class="fields">
         <label class="wide">URL ของ Apps Script <input id="s-url" placeholder="https://script.google.com/macros/s/.../exec"></label>
-        <label>รหัสผู้ดูแล (เฉพาะหัวหน้าวิชาการ/หัวหน้าห้องเรียนพิเศษ) <input id="s-admin" type="password" placeholder="เว้นว่างได้"></label>
       </div>
       <button class="btn" id="s-save">บันทึกและทดสอบ</button>
       <div id="s-msg" class="note"></div>
@@ -384,11 +391,11 @@
   </section>
 </main>
 
-<script src="config.js?v=27"></script>
+<script src="config.js?v=28"></script>
 <script src="lib/pizzip.min.js"></script>
 <script src="lib/docxtemplater.min.js"></script>
-<script src="lib/thai.js?v=27"></script>
-<script src="lib/merge.js?v=27"></script>
-<script src="app.js?v=27"></script>
+<script src="lib/thai.js?v=28"></script>
+<script src="lib/merge.js?v=28"></script>
+<script src="app.js?v=28"></script>
 </body>
 </html>

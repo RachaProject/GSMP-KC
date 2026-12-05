@@ -32,7 +32,7 @@ async function api(method, payload) {
     const q = new URLSearchParams({ what: 'public', ...(payload || {}) }); // สาธารณะ: ไม่ส่งรหัสใด ๆ
     res = await fetch(cfg.url + '?' + q.toString());
   } else {
-    res = await fetch(cfg.url, { method: 'POST', body: JSON.stringify({ token: cfg.token, key: cfg.key || undefined, admin: cfg.admin || undefined, ...payload }) });
+    res = await fetch(cfg.url, { method: 'POST', body: JSON.stringify({ token: cfg.token, admin: cfg.admin || undefined, ...payload }) });
   }
   const j = await res.json();
   if (j.ok === false) throw new Error(j.error);
@@ -44,7 +44,7 @@ async function load() {
   try {
     if (cfg.url) {
       S.user = null;
-      if (cfg.token || cfg.key) {
+      if (cfg.token) {
         try { const d = await api('POST', { action: 'data' }); S.user = d.user || cfg.user; S.data = d; }
         catch (e) { if (/เข้าสู่ระบบ|บัตรผ่าน|ไม่พบชื่อ/.test(e.message)) cfg.saveLogin(''); else throw e; }
       }
@@ -80,6 +80,12 @@ function renderUser() {
   try { const last = localStorage.getItem('gsmp.lastName'); if (last) sel.value = last; } catch {}
   loginMode();
   $('#pin-card').hidden = !S.user;
+  // แท็บตั้งค่าเห็นเฉพาะผู้ล็อกอินแล้ว (หรือเปิดด้วย ?setup เพื่อใส่ URL ครั้งแรก)
+  const setup = /[?&]setup\b/.test(location.search) || !cfg.url;
+  $('[data-view=settings]').hidden = !(S.user || setup);
+  $('#url-card').hidden = !setup && !!(window.GSMP && GSMP.url);
+  $('#admin-wrap').hidden = !S.user;
+  if (!S.user && !setup && !$('#view-settings').hidden) show('acts');
 }
 function loginMode() {
   const o = $('#l-name').selectedOptions[0];
@@ -1081,6 +1087,7 @@ function show(view) {
 }
 
 document.addEventListener('DOMContentLoaded', () => {
+  try { localStorage.removeItem('gsmp.key'); } catch {} // เลิกใช้รหัส KEY ในเบราว์เซอร์ ใช้การล็อกอินแทน
   $$('.tabs button').forEach(b => b.onclick = () => show(b.dataset.view));
   $$('[data-back]').forEach(b => b.onclick = () => show('acts'));
   $('#only-test').onchange = e => { S.onlyTest = e.target.checked; renderActs(); };
@@ -1126,15 +1133,16 @@ document.addEventListener('DOMContentLoaded', () => {
   $('#s-admin').value = cfg.admin;
   $('#s-save').onclick = async () => {
     cfg.save($('#s-url').value.trim());
-    cfg.saveAdmin($('#s-admin').value.trim());
     const m = $('#s-msg');
-    try {
-      await api('GET'); let t = 'เชื่อมสำเร็จ';
-      if (cfg.admin && !S.user) { cfg.saveAdmin(''); t += ' · ต้องเข้าสู่ระบบก่อนจึงใช้รหัสผู้ดูแลได้'; }
-      else if (cfg.admin) { try { await api('POST', { action: 'checkAdmin' }); t += ' · เข้าหลังบ้านได้'; } catch (e2) { cfg.saveAdmin(''); t += ' · รหัสผู้ดูแลไม่ถูกต้อง (' + e2.message + ')'; } }
-      m.className = 'note ok'; m.textContent = t; load();
-    }
+    try { await api('GET'); m.className = 'note ok'; m.textContent = 'เชื่อมสำเร็จ'; load(); }
     catch (e) { m.className = 'note warn'; m.textContent = 'เชื่อมไม่สำเร็จ: ' + e.message; }
+  };
+  $('#a-save').onclick = async () => {
+    const m = $('#a-msg'), v = $('#s-admin').value.trim();
+    cfg.saveAdmin(v);
+    if (!v) { m.className = 'note'; m.textContent = 'ล้างรหัสผู้ดูแลแล้ว'; renderLedger(); return; }
+    try { await api('POST', { action: 'checkAdmin' }); m.className = 'note ok'; m.textContent = 'เข้าหลังบ้านได้ (ดูที่แท็บบัญชีคุมงบ)'; renderLedger(); }
+    catch (e) { cfg.saveAdmin(''); m.className = 'note warn'; m.textContent = 'รหัสผู้ดูแลไม่ถูกต้อง: ' + e.message; }
   };
   load();
 });
