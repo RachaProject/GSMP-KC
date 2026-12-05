@@ -6,7 +6,7 @@
 <title>GSMP-KC · ระบบเอกสารห้องเรียนพิเศษวิทย์–คณิต</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=7">
+<link rel="stylesheet" href="style.css?v=8">
 </head>
 <body>
 <header class="top">
@@ -123,9 +123,9 @@
         <label>เบี้ยเลี้ยง (บาท/วัน/คน) <input id="t-a_rate" value="240" inputmode="decimal"></label>
         <label>จำนวนวันเบิกเบี้ยเลี้ยง <input id="t-a_days" inputmode="numeric"></label>
         <label class="wide">ค่าพาหนะ (รายละเอียด) <input id="t-t_desc" placeholder="เช่น ค่าน้ำมันเชื้อเพลิงรถยนต์ราชการ"></label>
-        <label>ระยะทางไป-กลับ (กม.) <input id="t-km" inputmode="decimal" value="0"></label>
+        <label>ระยะทางเที่ยวเดียว (กม.) จาก Google Maps <span class="row gap"><input id="t-km" inputmode="decimal" value="0" style="flex:1"><a class="btn ghost" id="t-map" target="_blank" rel="noopener">เปิดแผนที่</a></span></label>
         <label>อัตราค่าน้ำมัน (บาท/กม.) <input id="t-km_rate" inputmode="decimal" value="4"></label>
-        <label>ค่าพาหนะ (บาท) <input id="t-t_total" inputmode="decimal" value="0" title="ถ้าใส่ระยะทาง ระบบคิดให้ = กม. × อัตรา"></label>
+        <label>ค่าพาหนะ (บาท) <input id="t-t_total" inputmode="decimal" value="0" title="ถ้าใส่ระยะทาง ระบบคิดให้ = กม. × 2 × อัตรา ปัดลงหลักร้อย"></label>
         <label>ค่าที่พัก: จำนวนคืน <input id="t-h_nights" inputmode="numeric" value="0"></label>
         <label>ค่าที่พัก: บาท/คืน/ห้อง <input id="t-h_rate" inputmode="decimal" value="0"></label>
         <label>ค่าที่พัก: จำนวนห้อง <input id="t-h_rooms" inputmode="numeric" value="0"></label>
@@ -188,7 +188,7 @@
 
 <script src="lib/pizzip.min.js"></script>
 <script src="lib/docxtemplater.min.js"></script>
-<script src="lib/thai.js?v=7"></script>
-<script src="app.js?v=7"></script>
+<script src="lib/thai.js?v=8"></script>
+<script src="app.js?v=8"></script>
 </body>
 </html>

@@ -312,7 +312,7 @@ function oneDate(s) { if (!s) return '..............................'; const a =
 function travelNums() {
   const days = dayCount();
   if (!$('#t-a_days').value && days) $('#t-a_days').placeholder = String(days);
-  if (n('#t-km')) $('#t-t_total').value = String(Math.round(n('#t-km') * n('#t-km_rate') * 100) / 100);
+  if (n('#t-km')) $('#t-t_total').value = String(fuelCost());
   $('#t-t_total').readOnly = !!n('#t-km');
   const aDays = n('#t-a_days') || days, aN = S.people.filter(p => p.allow && p.name).length, aRate = n('#t-a_rate');
   const x = {
@@ -377,7 +377,7 @@ async function genTravel() {
   const src = S.data.activities.find(z => z[H.code] === $('#t-src').value);
   const items = [];
   if (x.aTotal) items.push({ name: `ค่าเบี้ยเลี้ยงครู (${x.aN} คน × ${x.aDays} วัน × ${Thai.money(x.aRate)} บาท)`, amount: x.aTotal });
-  if (x.tTotal) items.push({ name: n('#t-km') ? `ค่าน้ำมันเชื้อเพลิงรถยนต์ราชการ (${Thai.money(n('#t-km'))} กม. × ${Thai.money(n('#t-km_rate'))} บาท)` : ($('#t-t_desc').value || 'ค่าพาหนะ'), amount: x.tTotal });
+  if (x.tTotal) items.push({ name: n('#t-km') ? `ค่าน้ำมันเชื้อเพลิงรถยนต์ราชการ (${Thai.money(n('#t-km'))} กม. × 2 × ${Thai.money(n('#t-km_rate'))} บาท ปัดลงหลักร้อย)` : ($('#t-t_desc').value || 'ค่าพาหนะ'), amount: x.tTotal });
   if (x.hTotal) items.push({ name: `ค่าที่พัก (${x.hRooms} ห้อง × ${x.hN} คืน × ${Thai.money(x.hRate)} บาท)`, amount: x.hTotal });
   if (x.fTotal) items.push({ name: `ค่าอาหารนักเรียน (${x.students} คน × ${Thai.money(x.fRate)} บาท)`, amount: x.fTotal });
   if (x.rTotal) items.push({ name: 'ค่าลงทะเบียน', amount: x.rTotal });
@@ -418,8 +418,14 @@ async function genTravel() {
     }
   } catch (e) { msg.className = 'note warn'; msg.textContent = 'ออกเอกสารไม่สำเร็จ: ' + e.message; }
 }
+// ค่าน้ำมันรถราชการ = ระยะทางเที่ยวเดียว (Google Maps) × 2 × อัตรา ปัดลงเป็นหลักร้อย
+function fuelCost() { return Math.floor(n('#t-km') * 2 * n('#t-km_rate') / 100) * 100; }
+function mapLink() {
+  const to = $('#t-place').value.trim();
+  $('#t-map').href = 'https://www.google.com/maps/dir/' + encodeURIComponent('โรงเรียนกุดชุมวิทยาคม') + '/' + encodeURIComponent(to || '');
+}
 function fuelDesc() {
-  if (n('#t-km')) return `${$('#t-t_desc').value || 'ค่าน้ำมันเชื้อเพลิงรถยนต์ราชการ'} ระยะทางไป-กลับ ${Thai.money(n('#t-km'))} กม. × ${Thai.money(n('#t-km_rate'))} บาท`;
+  if (n('#t-km')) return `${$('#t-t_desc').value || 'ค่าน้ำมันเชื้อเพลิงรถยนต์ราชการ'} ระยะทาง ${Thai.money(n('#t-km'))} กม. × 2 × ${Thai.money(n('#t-km_rate'))} บาท`;
   return $('#t-t_desc').value || '-';
 }
 const safeName = s => s.replace(/[^\p{L}\p{M}\p{N}\s._-]/gu, '');
@@ -467,6 +473,7 @@ document.addEventListener('DOMContentLoaded', () => {
   $('#gen-travel').onclick = genTravel;
   $('#add-person').onclick = () => { S.people.push({ name: '', position: 'ครู', allow: true }); renderPeople(); };
   $('#t-night').onchange = applyNight;
+  $('#t-place').addEventListener('input', mapLink); mapLink();
   $('#t-src').addEventListener('change', () => { srcChanged(); travelCalc(); });
   $('#t-car').addEventListener('change', () => { $('#t-driver-wrap').hidden = $('#t-tp03').hidden = $('#t-car').value !== 'gov'; if ($('#t-car').value !== 'gov') { $('#t-driver').value = ''; setDriver(); } });
   $('#t-driver').addEventListener('change', setDriver);
