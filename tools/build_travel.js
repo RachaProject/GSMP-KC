@@ -34,9 +34,9 @@ const cw = [cm(5.33), cm(5.33), W - 2 * cm(5.33)];
 const box = (lines, w, i) => new TableCell({ width: { size: w, type: WidthType.DXA }, borders: B, verticalAlign: VerticalAlign.TOP,
   children: lines.map((t, j) => P(r(t.text ?? t, { bold: t.bold }), { align: t.left ? AlignmentType.LEFT : C, before: j === 0 ? 60 : 0 })) });
 const approve = new Table({ width: { size: W, type: WidthType.DXA }, columnWidths: cw, rows: [new TableRow({ cantSplit: true, children: [
-  box([{ text: 'ความเห็นหัวหน้า', bold: true }, { text: 'กลุ่มงานบริหารงานบุคคล', bold: true }, '..................................', 'ลงชื่อ...........................', '({sig_hr_head})', 'หัวหน้ากลุ่มบริหารงานบุคคล'], cw[0]),
-  box([{ text: 'ความเห็นรองผู้อำนวยการ', bold: true }, { text: 'กลุ่มบริหารงานบุคคล', bold: true }, '..................................', 'ลงชื่อ...........................', '({sig_hr_vp})', 'รองผู้อำนวยการโรงเรียนกุดชุมวิทยาคม'], cw[1]),
-  box([{ text: 'ความเห็นผู้อำนวยการโรงเรียนกุดชุมวิทยาคม', bold: true }, { text: '☐ อนุญาต', left: true }, { text: '☐ ไม่อนุญาต เนื่องจาก...............', left: true }, 'ลงชื่อ...........................', '({sig_director})', '{director_title}'], cw[2]),
+  box([{ text: 'ความเห็นหัวหน้า' }, { text: 'กลุ่มงานบริหารงานบุคคล' }, '..................................', 'ลงชื่อ...........................', '({sig_hr_head})', 'หัวหน้ากลุ่มบริหารงานบุคคล'], cw[0]),
+  box([{ text: 'ความเห็นรองผู้อำนวยการ' }, { text: 'กลุ่มบริหารงานบุคคล' }, '..................................', 'ลงชื่อ...........................', '({sig_hr_vp})', 'รองผู้อำนวยการโรงเรียนกุดชุมวิทยาคม'], cw[1]),
+  box([{ text: 'ความเห็นผู้อำนวยการโรงเรียนกุดชุมวิทยาคม' }, { text: '☐ อนุญาต', left: true }, { text: '☐ ไม่อนุญาต เนื่องจาก...............', left: true }, 'ลงชื่อ...........................', '({sig_director})', '{director_title}'], cw[2]),
 ] })] });
 
 const pcol = [cm(1.4), cm(6.6), cm(4.6), cm(3.4)];
