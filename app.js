@@ -14,8 +14,10 @@ const STATUSES = ['ขออนุมัติ', 'อนุมัติแล้
 const S = { data: null, live: false, level: 'ม.ต้น', term: 2, onlyTest: true, act: null, items: [] };
 
 // ---------- การตั้งค่าและการเชื่อมชีต ----------
+// โหมดทดลอง (?demo): ไม่เชื่อมชีต ไม่ต้องล็อกอิน ไม่บันทึกข้อมูล รายชื่อนักเรียนเป็นชื่อสมมติ
+const DEMO = /[?&]demo\b/.test(location.search);
 const cfg = {
-  get url() { try { return localStorage.getItem('gsmp.url') || (window.GSMP && GSMP.url) || ''; } catch { return (window.GSMP && GSMP.url) || ''; } },
+  get url() { if (DEMO) return ''; try { return localStorage.getItem('gsmp.url') || (window.GSMP && GSMP.url) || ''; } catch { return (window.GSMP && GSMP.url) || ''; } },
   get token() { try { return localStorage.getItem('gsmp.token') || ''; } catch { return ''; } },
   get user() { try { return JSON.parse(localStorage.getItem('gsmp.user') || 'null'); } catch { return null; } },
   saveLogin(token, user) { try { if (token) { localStorage.setItem('gsmp.token', token); localStorage.setItem('gsmp.user', JSON.stringify(user)); } else { localStorage.removeItem('gsmp.token'); localStorage.removeItem('gsmp.user'); } } catch {} },
@@ -57,10 +59,11 @@ async function load() {
   } catch (e) {
     S.data = await (await fetch('data/base.json')).json();
     S.live = false; S.user = null;
-    conn.textContent = e.message === 'offline' ? 'ใช้ข้อมูลตั้งต้น (ยังไม่เชื่อมชีต)' : 'เชื่อมชีตไม่ได้: ' + e.message;
+    conn.textContent = DEMO ? 'โหมดทดลอง · ไม่บันทึกข้อมูล' : e.message === 'offline' ? 'ใช้ข้อมูลตั้งต้น (ยังไม่เชื่อมชีต)' : 'เชื่อมชีตไม่ได้: ' + e.message;
     conn.className = 'pill';
   }
   renderUser();
+  renderActing();
   renderActs();
   renderLedger();
   renderCal();
@@ -82,7 +85,7 @@ function renderUser() {
   $('#pin-card').hidden = !S.user;
   // แท็บตั้งค่าเห็นเฉพาะผู้ล็อกอินแล้ว (หรือเปิดด้วย ?setup เพื่อใส่ URL ครั้งแรก)
   const setup = /[?&]setup\b/.test(location.search) || !cfg.url;
-  $('[data-view=settings]').hidden = !(S.user || setup);
+  $('[data-view=settings]').hidden = DEMO || !(S.user || setup);
   $('#url-card').hidden = !setup && !!(window.GSMP && GSMP.url);
   $('#admin-wrap').hidden = !S.user;
   if (!S.user && !setup && !$('#view-settings').hidden) show('acts');
@@ -171,6 +174,15 @@ function teacherOptions(sel) {
 function signer(role) {
   const s = (S.data.signers || []).find(x => x['บทบาท'] === role);
   return s ? s['ชื่อ'] : '';
+}
+// ผู้ลงนามแทนผู้อำนวยการ (รักษาราชการแทน) เลือกได้ในหน้าออกเอกสาร
+const DIR_TITLE = 'ผู้อำนวยการโรงเรียนกุดชุมวิทยาคม';
+function dirName() { const v = $('#c-acting') ? $('#c-acting').value : ''; return v ? signer(v) : signer('ผู้อำนวยการ'); }
+function dirTitle() { const v = $('#c-acting') ? $('#c-acting').value : ''; return v ? `รองผู้อำนวยการโรงเรียนกุดชุมวิทยาคม\nรักษาราชการแทน ${DIR_TITLE}` : DIR_TITLE; }
+function renderActing() {
+  const sel = $('#c-acting'); if (!sel) return;
+  const vps = (S.data.signers || []).filter(x => /^รองผู้อำนวยการกลุ่ม/.test(x['บทบาท']) && x['ชื่อ']);
+  sel.innerHTML = `<option value="">${esc(signer('ผู้อำนวยการ') || 'ผู้อำนวยการ')} (ผู้อำนวยการลงนามเอง)</option>` + vps.map(x => `<option value="${esc(x['บทบาท'])}">${esc(x['ชื่อ'])} · ${esc(x['บทบาท'])} (รักษาราชการแทน)</option>`).join('');
 }
 
 function openForm(code) {
@@ -283,7 +295,8 @@ function termOf(v) {
   const d = v ? new Date(v) : new Date(), m = d.getMonth() + 1, be = d.getFullYear() + 543;
   return m >= 5 && m <= 10 ? { term: '1', year: String(be) } : { term: '2', year: String(m >= 11 ? be : be - 1) };
 }
-function usedOf(a) { return String(a[H.budget]).trim() === '' ? '' : String(num(a[H.used]) + num(a[H.held])); }
+// ยอดใช้ไปแล้วของกิจกรรม (จากบัญชีคุมรายห้อง + รายการในระบบ) ใช้เติมช่อง "ใช้ไปแล้ว" ในบันทึกขอใช้
+function usedOf(a) { return budgetOf(a) > 0 ? String(usesOf(a[H.code]).reduce((z, u) => z + u.amount, 0)) : ''; }
 
 // ข้อมูลบันทึกขออนุญาตดำเนินกิจกรรม (ใช้ทั้งหน้าขออนุญาตและหน้าไปราชการ)
 function approvalData(a, items, o) {
@@ -295,7 +308,7 @@ function approvalData(a, items, o) {
     ...(it.subs || []).filter(u => u.name).map(u => ({ no: '', name: `- ${u.name}${u.qty ? ` ${u.qty} ${u.unit || ''} × ${Thai.money(nm(u.price))} บาท` : ''}`, amount: Thai.money(nm(u.qty) * nm(u.price)), note: '' })),
   ]);
   while (rows.length < 15) rows.push({ no: '', name: '', amount: '', note: '' });
-  const noBudget = String(a[H.budget]).trim() === '';
+  const noBudget = !(budgetOf(a) > 0);
   const used = String(o.used ?? '').trim();
   const ck = v => v ? ' ' + v : dots;
   return {
@@ -305,11 +318,11 @@ function approvalData(a, items, o) {
     budget_year: o.budget_year || '2569', act_date: o.act_date || '..............................',
     term: o.term || String(a[H.term]), academic_year: o.acadYear || String(a[H.year]), amount: Thai.money(t),
     owner_name: a[H.owner], vp_name: signer(o.vpRole), vp_group: o.vpRole.replace('รองผู้อำนวยการกลุ่มบริหาร', ''),
-    plan_allocated: noBudget ? '..........' : Thai.money(num(a[H.budget])),
+    plan_allocated: noBudget ? '..........' : Thai.money(budgetOf(a)),
     plan_used: used === '' ? '..........' : Thai.money(num(used)),
     sig_plan: signer('หัวหน้างานนโยบายและแผน'), sig_finance: signer('เจ้าหน้าที่การเงิน'),
-    sig_vp_budget: signer('รองผู้อำนวยการกลุ่มบริหารงบประมาณ'), sig_director: signer('ผู้อำนวยการ'),
-    sig_supply: signer('เจ้าหน้าที่พัสดุ'),
+    sig_vp_budget: signer('รองผู้อำนวยการกลุ่มบริหารงบประมาณ'), sig_director: dirName(),
+    sig_supply: signer('เจ้าหน้าที่พัสดุ'), director_title: dirTitle(),
     checker1: ck(o.checkers?.[0]), checker2: ck(o.checkers?.[1]), checker3: ck(o.checkers?.[2]),
     items: rows, total: Thai.money(t),
   };
@@ -413,7 +426,7 @@ async function reportBlobs() {
     a_days: String(x.aDays), a_n: String(x.aN), a_total: m(x.aTotal), h_nights: x.hN ? String(x.hN) : '-', h_total: m(x.hTotal),
     c_own: car === 'own' ? V : B0, c_gov: car === 'gov' ? V : B0, plate: car === 'own' && $('#t-plate').value ? $('#t-plate').value : '..........', t_total: m(x.tTotal),
     o_desc: oDesc, o_total: m(other), total: Thai.money(total), total_text: Thai.bahtText(total), docs: '..........',
-    sig_finance: signer('เจ้าหน้าที่การเงิน'), sig_vp_budget: signer('รองผู้อำนวยการกลุ่มบริหารงบประมาณ'), sig_director: signer('ผู้อำนวยการ'), director_title: 'ผู้อำนวยการโรงเรียนกุดชุมวิทยาคม', remark: '',
+    sig_finance: signer('เจ้าหน้าที่การเงิน'), sig_vp_budget: signer('รองผู้อำนวยการกลุ่มบริหารงบประมาณ'), sig_director: dirName(), director_title: dirTitle(), remark: '',
     pages,
   };
   const blobs = [await fillDocx('templates/report.docx', data)], notes = ['รายงานไปราชการ (แบบ 8708 ส่วนที่ 1–2)'];
@@ -464,7 +477,7 @@ async function genLoan(pre, a, items, o) {
     when: o.when || '', place: o.place || '..............................',
     total: Thai.money(Math.floor(t)), total_st: String(Math.round((t % 1) * 100)).padStart(2, '0'), total_text: Thai.bahtText(t),
     borrower: $(`#${pre}-borrower`).value, borrower_pos: $(`#${pre}-borrower_pos`).value, due_days: $(`#${pre}-due_days`).value || '..........', due_date: '..........................',
-    sig_finance: signer('เจ้าหน้าที่การเงิน'), sig_vp_budget: signer('รองผู้อำนวยการกลุ่มบริหารงบประมาณ'), sig_director: signer('ผู้อำนวยการ'), director_title: 'ผู้อำนวยการโรงเรียนกุดชุมวิทยาคม',
+    sig_finance: signer('เจ้าหน้าที่การเงิน'), sig_vp_budget: signer('รองผู้อำนวยการกลุ่มบริหารงบประมาณ'), sig_director: dirName(), director_title: dirTitle(),
     items: rows,
   };
   download(await fillDocx('templates/loan.docx', data), safeName(`ใบยืม-${a[H.code]}-${o.tag}.docx`));
@@ -598,7 +611,7 @@ async function genTravel(opt = {}) {
     doc_no: '......../......', doc_year: d.year, day: d.day, month: d.month, year: d.year,
     req_name: req, req_pos: $('#t-req_pos').value, req_group: $('#t-req_group').value,
     subject: $('#t-subject').value, place: dots($('#t-place').value),
-    sig_director: signer('ผู้อำนวยการ'), director_title: 'ผู้อำนวยการโรงเรียนกุดชุมวิทยาคม',
+    sig_director: dirName(), director_title: dirTitle(),
   };
   const reqData = { ...common,
     companions: String(Math.max(people.length - (people.some(p => p.name === req) ? 1 : 0), 0)),
@@ -831,6 +844,22 @@ function alertBox(m) { const n = $('#gen-msg') || document.body; n.className = '
 
 // รายชื่อนักเรียนต่อกิจกรรม เก็บในหน่วยความจำระหว่างเปิดหน้าเว็บเท่านั้น
 S.stText = {};
+// รายชื่อนักเรียนสมมติสำหรับโหมดทดลอง (รหัส 9xxxx ไม่ใช่นักเรียนจริง)
+function demoStudents() {
+  const boys = ['ภูมิ', 'ธนกร', 'ปัณณวิชญ์', 'กิตติพัฒน์', 'ณัฐวุฒิ', 'พีรพัฒน์', 'ศุภกร', 'ธีรเดช', 'วรเมธ', 'อภิวิชญ์', 'ชยพล', 'ภานุวัฒน์', 'ปกรณ์', 'สิรวิชญ์', 'ธนภัทร'];
+  const girls = ['ปภาวรินทร์', 'ณัฐธิดา', 'กัญญาณัฐ', 'พิมพ์ชนก', 'ศิริกานต์', 'อรปรียา', 'ชนิดาภา', 'วรรณิดา', 'ธัญชนก', 'ปุณยวีร์', 'เบญญาภา', 'สุพิชญา', 'ภัทรธิดา', 'อัญชิสา', 'รินรดา'];
+  const last = ['ทดลองดี', 'ใจงาม', 'สมสมมติ', 'ตัวอย่างไทย', 'แสนสาธิต', 'รักเรียน', 'มีสุข', 'ศรีทดสอบ', 'พงษ์จำลอง', 'บุญสาธิต'];
+  const out = [];
+  ['1/1', '2/1', '3/1', '4/1', '5/1', '6/1'].forEach((cls, c) => {
+    for (let i = 0; i < 30; i++) {
+      const g = i % 2, first = (g ? girls : boys)[(i * 7 + c * 3) % 15];
+      out.push({ 'รหัสประจำตัว': String(90000 + c * 100 + i + 1), 'คำนำหน้า': g ? 'เด็กหญิง' : 'เด็กชาย', 'ชื่อ': first, 'นามสกุล': last[(i + c) % 10], 'ชั้น/ห้อง': 'ม.' + cls });
+      if (c >= 3) out[out.length - 1]['คำนำหน้า'] = g ? 'นางสาว' : 'นาย';
+    }
+  });
+  return out;
+}
+
 // ---------- หน้า เอกสารนักเรียน: คำสั่ง · หนังสือผู้ปกครอง · ใบลงทะเบียน ----------
 // รายชื่อนักเรียนใช้เฉพาะตอนออกเอกสาร ไม่บันทึกในเว็บหรือ repo
 const ROLE_LIST = ['ประธานกรรมการ', 'รองประธานกรรมการ', 'กรรมการ', 'กรรมการและเลขานุการ', 'กรรมการและผู้ช่วยเลขานุการ'];
@@ -915,7 +944,7 @@ function openStudent(code) {
   $('#s-order_date').valueAsDate = new Date(); $('#s-letter_date').valueAsDate = new Date();
   $('#s-kind').value = /แข่ง|เลิศ/.test(a[H.name] + (a[H.note] || '')) ? 'contest' : /ค้างคืน|ค่าย/.test(a[H.name] + (a[H.note] || '')) ? 'camp' : 'school';
   $('#s-classes').value = a[H.level] === 'ม.ต้น' ? '1/1, 2/1, 3/1' : '4/1, 5/1, 6/1';
-  $('#s-pull').disabled = !S.auth;
+  $('#s-pull').disabled = !(S.auth || DEMO);
   S.groups = presetGroups($('#s-kind').value, a, studentCtx());
   renderGroups(); renderSupervisors(); autoTexts(true);
   $('#student-msg').textContent = '';
@@ -926,7 +955,7 @@ async function pullStudents() {
   const msg = $('#student-msg');
   try {
     const want = $('#s-classes').value.split(/[,\s]+/).map(x => x.replace(/^ม\./, '')).filter(Boolean);
-    const r = await api('POST', { action: 'students' });
+    const r = DEMO ? { students: demoStudents() } : await api('POST', { action: 'students' });
     const rows = (r.students || []).filter(x => !want.length || want.includes(String(x['ชั้น/ห้อง']).replace(/^ม\./, '')));
     if (!rows.length) { msg.className = 'note warn'; msg.textContent = 'ไม่พบรายชื่อในแท็บ "นักเรียน" ของชีตสำหรับห้องที่เลือก'; return; }
     $('#s-students').value = S.stText[S.act[H.code]] = rows.map(x => `${x['รหัสประจำตัว']} ${x['คำนำหน้า']}${x['ชื่อ']} ${x['นามสกุล']} ${String(x['ชั้น/ห้อง']).replace(/^ม\./, '')}`).join('\n');
@@ -943,7 +972,7 @@ async function genStudent() {
     members: g.members.split('\n').map(x => x.trim()).filter(Boolean).map((x, j) => { const [name, position = '', role = ''] = x.split('|').map(y => y.trim()); return { mno: `${i + 1}.${j + 1}`, name, position, role }; }),
     duties: g.duties.split('\n').map(x => x.trim()).filter(Boolean).map((d, j) => ({ dno: String(j + 1), d: d.replace(/\[งาน\]/g, `${c.event} ณ ${c.place} ${c.when} ${c.dates}`), lbl: j === 0 ? 'มีหน้าที่' : '' })),
   }));
-  const common = { sig_director: signer('ผู้อำนวยการ'), director_title: 'ผู้อำนวยการโรงเรียนกุดชุมวิทยาคม' };
+  const common = { sig_director: dirName(), director_title: dirTitle() };
   const order = { ...common, order_no: $('#s-order_no').value || '..........', year: od.year, day: od.day, month: od.month,
     subject: $('#s-subject').value, intro: $('#s-intro').value, groups, event: c.event,
     has_students: $('#s-attach').checked && st.length > 0, student_count: String(st.length),
@@ -1017,7 +1046,7 @@ async function genFood() {
     doc_no: '....................', day: d.day, month: d.month, year: d.year,
     unit: 'ห้องเรียนพิเศษวิทยาศาสตร์ คณิตศาสตร์ ' + a[H.level], activity: $('#c-event').value || a[H.name], when: whenText(s0, e0), place: $('#c-place').value || 'โรงเรียนกุดชุมวิทยาคม',
     project: PROJECT(a[H.level]), amount: Thai.money(amt), amount_text: Thai.bahtText(amt), payee, payee_pos: $('#f-borrower_pos').value || 'ครู',
-    sig_finance: signer('เจ้าหน้าที่การเงิน'), sig_vp_budget: signer('รองผู้อำนวยการกลุ่มบริหารงบประมาณ'), sig_director: signer('ผู้อำนวยการ'), director_title: 'ผู้อำนวยการโรงเรียนกุดชุมวิทยาคม',
+    sig_finance: signer('เจ้าหน้าที่การเงิน'), sig_vp_budget: signer('รองผู้อำนวยการกลุ่มบริหารงบประมาณ'), sig_director: dirName(), director_title: dirTitle(),
     checker1: ck('#f-checker1'), checker2: ck('#f-checker2'), checker3: ck('#f-checker3'),
     sig_head: signer(a[H.level] === 'ม.ต้น' ? 'หัวหน้าห้องเรียนพิเศษ ม.ต้น' : 'หัวหน้าห้องเรียนพิเศษ ม.ปลาย') || a[H.owner], sig_vp: signer('รองผู้อำนวยการกลุ่มบริหารวิชาการ'),
   }), safeName(`จ้างทำอาหาร-${a[H.code]}-${s0}.docx`));
@@ -1052,7 +1081,7 @@ async function repayBlob(L) {
     project: PROJECT(a[H.level]), activity: a[H.name], loan_total: Thai.money(L.total), loan_text: Thai.bahtText(L.total),
     r1: parts[0] ? Thai.money(parts[0]) : dots, r2: parts[1] ? Thai.money(parts[1]) : dots, r3: parts[2] ? Thai.money(parts[2]) : dots, r4: parts[3] ? Thai.money(parts[3]) : dots, r5: parts[4] ? Thai.money(parts[4]) : dots,
     r_total: rt ? Thai.money(rt) : dots, r_text: rt ? Thai.bahtText(rt) : '..............................',
-    sig_finance: signer('เจ้าหน้าที่การเงิน'), sig_budget_head: signer('หัวหน้ากลุ่มบริหารงบประมาณ'), sig_vp_budget: signer('รองผู้อำนวยการกลุ่มบริหารงบประมาณ'), sig_director: signer('ผู้อำนวยการ'), director_title: 'ผู้อำนวยการโรงเรียนกุดชุมวิทยาคม',
+    sig_finance: signer('เจ้าหน้าที่การเงิน'), sig_budget_head: signer('หัวหน้ากลุ่มบริหารงบประมาณ'), sig_vp_budget: signer('รองผู้อำนวยการกลุ่มบริหารงบประมาณ'), sig_director: dirName(), director_title: dirTitle(),
   }), warn: rt && Math.abs(rt - L.total) > 0.009 ? `ใบยืม ${a[H.code]}: ยอดส่งใช้ ${Thai.money(rt)} ไม่เท่ายอดยืม ${Thai.money(L.total)} บาท` : '' };
 }
 async function genAfter() {
@@ -1082,7 +1111,7 @@ async function genAfter() {
 const MODE_NOTE = {
   contest: 'ขอใช้โครงการ (ค่าใช้จ่ายนักเรียน) · ขอใช้โครงการแหล่งเงินไปราชการ · ขอไปราชการ + ขอใช้งบไปราชการ (แนบรายชื่อนักเรียน) · ทป.03 · คำสั่งครูควบคุม · หนังสือผู้ปกครอง · ลงทะเบียน · ใบยืม · หลังจบงาน: รายงานไปราชการ',
   school: 'ขอใช้โครงการ · คำสั่งแต่งตั้ง · หนังสือผู้ปกครอง (เฉพาะวันหยุด/ค้างคืน/เลยเวลาราชการ) · ลงทะเบียน · ใบยืม',
-  camp: 'ขอใช้โครงการ (กิจกรรม + แหล่งเงินไปราชการ) · ขอไปราชการ + ขอใช้งบไปราชการ · ทป.03 · คำสั่งแต่งตั้ง · หนังสือผู้ปกครอง · ลงทะเบียน · ใบยืม (ตัดค่าจ้างรถ) · หลังจบงาน: รายงานไปราชการ',
+  camp: 'ขอใช้โครงการ (กิจกรรม + แหล่งเงินไปราชการ) · ขอไปราชการ + ขอใช้งบไปราชการ · ทป.03 · คำสั่งแต่งตั้ง · หนังสือผู้ปกครอง · ลงทะเบียน · ใบยืม (ตัดค่าจ้างรถ) · ค้างคืนส่ง สพม.: ใช้ชุดนี้ แนบสำเนากรมธรรม์ประกันอุบัติเหตุเพิ่มเอง · หลังจบงาน: รายงานไปราชการ',
 };
 function guessMode(a) {
   const t = a[H.name] + ' ' + (a[H.note] || '');
@@ -1128,6 +1157,8 @@ function openSet(code) {
   $('#p-venue').value = ''; ['#h-food', '#p-sound', '#p-proj', '#p-sofa', '#p-plan'].forEach(id => { $(id).checked = false; }); $('#p-warn').textContent = ''; $('#h-sum').textContent = '';
   $('#c-event').value = a[H.name];
   ['ord', 'let', 'trv'].forEach(q => setQ(q, false));
+  $('#c-acting').value = '';
+  $('#set-record').checked = S.auth; $('#set-record').disabled = !S.auth;
   delete $('#t-subject').dataset.edited;
   $('#set-msg').textContent = '';
   applyMode(guessMode(a));
@@ -1235,6 +1266,7 @@ function show(view) {
 }
 
 document.addEventListener('DOMContentLoaded', () => {
+  if (DEMO) $('#app').insertAdjacentHTML('afterbegin', '<div class="note warn demo-bar">โหมดทดลอง: ลองออกเอกสารได้ทุกแบบ แต่ไม่บันทึกลงบัญชีคุมงบ และรายชื่อนักเรียนเป็นชื่อสมมติ · ใช้งานจริงให้เปิดลิงก์ปกติแล้วเข้าสู่ระบบ</div>');
   try { localStorage.removeItem('gsmp.key'); } catch {} // เลิกใช้รหัส KEY ในเบราว์เซอร์ ใช้การล็อกอินแทน
   $$('.tabs button').forEach(b => b.onclick = () => show(b.dataset.view));
   $$('[data-back]').forEach(b => b.onclick = () => show('acts'));
