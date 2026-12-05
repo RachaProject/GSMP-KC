@@ -1,4 +1,5 @@
 :root{--g:#1F5F4A;--g2:#EAF1ED;--ink:#1B2421;--mut:#5B6661;--line:#DCE1DE;--bg:#F4F6F4;--warn:#8A4608;--warnbg:#FBEFE2}
+[hidden]{display:none !important}
 *{box-sizing:border-box}
 body{margin:0;font-family:'IBM Plex Sans Thai',sans-serif;color:var(--ink);background:var(--bg);font-size:16px}
 h1{font-size:24px;margin:0}h2{font-size:18px;margin:0 0 12px}
