@@ -18,6 +18,8 @@ def wrap(chunk):
     return ZWNJ.join(ZWJ.join(clusters(t)) for t in toks)
 def fix_text(t):
     t = t.replace(ZWJ, '').replace(ZWNJ, '')
+    # ช่องว่างไม่ตัดบรรทัดหน้าตัวเลข/ช่องกรอก เช่น "พ.ศ. {year}", "วันที่ {day}"
+    t = re.sub(r'(พ\.ศ\.|วันที่|เดือน|จำนวน|ที่|ละ|เป็นเงิน) (?=[\d{])', '\\1\u00a0', t)
     return re.sub(r'[฀-๿]+', lambda m: wrap(m.group(0)), t)
 def fix_xml(x):
     # mark runs containing Thai with <w:cs/>
