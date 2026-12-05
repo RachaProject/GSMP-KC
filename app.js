@@ -233,11 +233,21 @@ function openTravel(code) {
   $('#t-date').valueAsDate = new Date();
   $('#t-src').innerHTML = S.data.activities.map(x => `<option value="${esc(x[H.code])}" ${x[H.code] === DEV_SRC[lv] ? 'selected' : ''}>${esc(x[H.code])} ${esc(x[H.name])}</option>`).join('');
   S.people = [{ name: a[H.owner], position: 'ครู', allow: true }];
+  $('#drivers').innerHTML = DRIVERS.map(d => `<option value="${esc(d.name)}">`).join('');
+  $('#t-driver').value = ''; $('#t-car').value = 'gov'; $('#t-driver-wrap').hidden = false;
   $('#t-night').checked = /ค้างคืน/.test(a[H.note] || '');
   applyNight();
   $('#t-record').checked = S.live; $('#t-record').disabled = !S.live;
   $('#travel-msg').textContent = '';
   show('travel');
+}
+
+// พนักงานขับรถ: ทราบชื่อหลังติดต่องานยานพาหนะ ใส่แล้วต่อท้ายรายชื่อผู้ไปราชการให้เอง
+function setDriver() {
+  S.people = S.people.filter(p => !p.driver);
+  const name = $('#t-driver').value.trim();
+  if (name) S.people.push({ name, position: 'พนักงานขับรถ', allow: true, driver: true });
+  renderPeople();
 }
 
 function applyNight() {
@@ -402,6 +412,8 @@ document.addEventListener('DOMContentLoaded', () => {
   $('#gen-travel').onclick = genTravel;
   $('#add-person').onclick = () => { S.people.push({ name: '', position: 'ครู', allow: true }); renderPeople(); };
   $('#t-night').onchange = applyNight;
+  $('#t-car').addEventListener('change', () => { $('#t-driver-wrap').hidden = $('#t-car').value !== 'gov'; if ($('#t-car').value !== 'gov') { $('#t-driver').value = ''; setDriver(); } });
+  $('#t-driver').addEventListener('change', setDriver);
   ['#t-start', '#t-end', '#t-a_rate', '#t-a_days', '#t-t_total', '#t-h_nights', '#t-h_rate', '#t-h_rooms', '#t-students', '#t-f_rate', '#t-r_total', '#t-src']
     .forEach(id => $(id).addEventListener('input', travelCalc));
   $('#reload').onclick = load;

@@ -6,7 +6,7 @@
 <title>GSMP-KC · ระบบเอกสารห้องเรียนพิเศษวิทย์–คณิต</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=5">
+<link rel="stylesheet" href="style.css?v=6">
 </head>
 <body>
 <header class="top">
@@ -130,6 +130,7 @@
         <label>ค่าลงทะเบียน (บาท) <input id="t-r_total" inputmode="decimal" value="0"></label>
         <label>ไปด้วยรถ <select id="t-car"><option value="gov">รถยนต์ราชการ</option><option value="own">รถยนต์ส่วนตัว</option><option value="none">อื่น ๆ (ระบุ)</option></select></label>
         <label>ทะเบียนรถ / อื่น ๆ <input id="t-plate"></label>
+        <label id="t-driver-wrap">พนักงานขับรถ (ได้ชื่อจากงานยานพาหนะ) <input id="t-driver" list="drivers" placeholder="ยังไม่ทราบ เว้นไว้ได้"><datalist id="drivers"></datalist></label>
         <label>เบิกจากกิจกรรม <select id="t-src"></select></label>
       </div>
       <div id="t-sum" class="note"></div>
@@ -168,7 +169,7 @@
 
 <script src="lib/pizzip.min.js"></script>
 <script src="lib/docxtemplater.min.js"></script>
-<script src="lib/thai.js?v=5"></script>
-<script src="app.js?v=5"></script>
+<script src="lib/thai.js?v=6"></script>
+<script src="app.js?v=6"></script>
 </body>
 </html>
