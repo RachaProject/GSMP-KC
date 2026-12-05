@@ -48,7 +48,8 @@ const save = (name, doc) => Packer.toBuffer(doc).then(b => fs.writeFileSync(`${o
     P(r('-------------------------------------'), { align: C, after: 60 }),
     body(r('{intro}'), { indent: { firstLine: cm(2.5) } }),
     body(r('เพื่อให้การดำเนินการเป็นไปด้วยความเรียบร้อย สำเร็จลุล่วงตามวัตถุประสงค์ อาศัยอำนาจตามความในมาตรา 39 (1) แห่งพระราชบัญญัติระเบียบบริหารราชการกระทรวงศึกษาธิการ พ.ศ. 2546 จึงแต่งตั้งคณะกรรมการดำเนินงาน ดังนี้'), { indent: { firstLine: cm(2.5) }, after: 60 }),
-    P(r('{#groups}{gno}. {title}', { bold: true }), { before: 100, keepNext: true }),
+    P(r('{#groups}')),
+    P(r('{gno}. {title}', { bold: true }), { before: 100, keepNext: true }),
     members,
     duties,
     P(r('{/groups}')),
@@ -64,40 +65,41 @@ const save = (name, doc) => Packer.toBuffer(doc).then(b => fs.writeFileSync(`${o
   save('order_raw.docx', new Document({ styles, sections: [{ properties: { page: { size: A4, margin: { top: cm(2), bottom: cm(2), left: cm(3), right: cm(2) } } }, children: kids }] }));
 }
 
-// ---------- 2) หนังสือขออนุญาตผู้ปกครอง (1 หน้าต่อนักเรียน 1 คน) ----------
+// ---------- 2) หนังสือขออนุญาตผู้ปกครอง (แผ่นเดียว ใช้ได้ทุกคน ส่งคืนทั้งแผ่น) ----------
 {
-  const W = cm(17);
+  const TAB = [{ type: TabStopType.LEFT, position: cm(1.5) }];
+  const sig = (t, o = {}) => P(r(t), { align: C, indent: { left: cm(7) }, before: o.before || 0 });
   const kids = [
-    P([...brk(), garuda(52)], { align: C }),
+    P(garuda(52), { align: C }),
     P([r('ที่ ศธ 04336.74/{letter_no}'), r('\tโรงเรียนกุดชุมวิทยาคม')], { tabs: [{ type: TabStopType.LEFT, position: cm(11) }] }),
     P(r('\tตำบลกุดชุม อำเภอกุดชุม'), { tabs: [{ type: TabStopType.LEFT, position: cm(11) }] }),
     P(r('\tจังหวัดยโสธร 35140'), { tabs: [{ type: TabStopType.LEFT, position: cm(11) }] }),
     P(r('{l_day} {l_month} {l_year}'), { indent: { left: cm(8.5) }, before: 60, after: 60 }),
-    P([r('เรื่อง\t'), r('{subject}')], { tabs: [{ type: TabStopType.LEFT, position: cm(1.5) }], indent: { left: cm(1.5), hanging: cm(1.5) } }),
-    P([r('เรียน\t'), r('ผู้ปกครองของ {student} ชั้นมัธยมศึกษาปีที่ {cls}')], { tabs: [{ type: TabStopType.LEFT, position: cm(1.5) }], before: 60 }),
+    P([r('เรื่อง\t'), r('{subject}')], { tabs: TAB, indent: { left: cm(1.5), hanging: cm(1.5) } }),
+    P([r('เรียน\t'), r('ผู้ปกครองของ..................................................ชั้นมัธยมศึกษาปีที่....../......')], { tabs: TAB, before: 60 }),
     body(r('{body}'), { indent: { firstLine: cm(2.5) }, before: 60 }),
     body(r('จึงเรียนมาเพื่อโปรดทราบและอนุญาตให้นักเรียนในความปกครองของท่านเข้าร่วมกิจกรรมในครั้งนี้'), { indent: { firstLine: cm(2.5) } }),
-    P(r('ขอแสดงความนับถือ'), { indent: { left: cm(8.5) }, before: 100 }),
-    P(r('({sig_director})'), { align: C, indent: { left: cm(5) }, before: 400 }),
-    P(r('{director_title}'), { align: C, indent: { left: cm(5) } }),
+    sig('ขอแสดงความนับถือ', { before: 100 }),
+    sig('({sig_director})', { before: 480 }),
+    sig('{director_title}'),
     P(r('ครูผู้รับผิดชอบโครงการ {contacts}'), { before: 80 }),
-    P(r('---------------------------------------- ตัดส่วนนี้ส่งคืนโรงเรียน ----------------------------------------'), { align: C, before: 100, after: 60 }),
-    P([r('เรื่อง\t'), r('{subject}')], { tabs: [{ type: TabStopType.LEFT, position: cm(1.5) }], indent: { left: cm(1.5), hanging: cm(1.5) } }),
-    P([r('เรียน\t'), r('ผู้อำนวยการโรงเรียนกุดชุมวิทยาคม')], { tabs: [{ type: TabStopType.LEFT, position: cm(1.5) }] }),
-    P(r('ข้าพเจ้า............................................................... เบอร์โทร.............................'), { indent: { left: cm(1.5) } }),
-    P(r('ผู้ปกครองของ {student} นักเรียนชั้น ม.{cls}')),
-    P(r('☐ อนุญาต    ☐ ไม่อนุญาต เพราะ................................................... ให้นักเรียนเข้าร่วม'), { indent: { left: cm(1.5) } }),
-    P(r('ลงชื่อ.......................................ผู้ปกครอง'), { indent: { left: cm(8) }, before: 160 }),
-    P(r('(.............................................)'), { indent: { left: cm(8.6) } }),
+    new Paragraph({ border: { bottom: { style: BorderStyle.SINGLE, size: 8, color: '000000', space: 1 } }, spacing: { before: 40, after: 100 }, children: [] }),
+    P([r('แบบตอบรับการเข้าร่วมกิจกรรม', { bold: true }), r(' (โปรดส่งคืนครูที่ปรึกษา / ครูผู้รับผิดชอบโครงการ)')]),
+    body(r('ข้าพเจ้า (นาย/นาง/นางสาว)............................................................... เป็นผู้ปกครองของ..................................................... ชั้นมัธยมศึกษาปีที่....../...... ได้รับทราบรายละเอียดการเข้าร่วม{event}แล้ว')),
+    P(r('○  อนุญาต ให้นักเรียนในความปกครองเข้าร่วมกิจกรรมดังกล่าว'), { indent: { left: cm(4) } }),
+    P(r('○  ไม่อนุญาต เนื่องจาก ...................................................................'), { indent: { left: cm(4) } }),
+    sig('ลงชื่อ..........................................ผู้ปกครอง', { before: 160 }),
+    sig('(..........................................)'),
+    sig('โทร..........................................'),
   ];
-  save('parent_raw.docx', new Document({ styles, sections: [{ properties: { page: { size: A4, margin: { top: cm(1.5), bottom: cm(1.2), left: cm(2.5), right: cm(1.5) } } }, children: [P(r('{#letters}')), ...kids, P(r('{/letters}'))] }] }));
+  save('parent_raw.docx', new Document({ styles, sections: [{ properties: { page: { size: A4, margin: { top: cm(1.5), bottom: cm(1.2), left: cm(2.5), right: cm(1.5) } } }, children: kids }] }));
 }
 
 // ---------- 3) แบบลงทะเบียน (30 คน/หน้า แยกห้อง) ----------
 {
   const col = [cm(1), cm(2.3), cm(5.4), cm(1.4), cm(1.6), cm(2), cm(1.6), cm(2), cm(1.7)];
   const W = col.reduce((a, b) => a + b);
-  const h = cm(0.66);
+  const h = cm(0.62);
   const cell = (t, w, o = {}) => new TableCell({ width: { size: w, type: WidthType.DXA }, borders: B, verticalAlign: VerticalAlign.CENTER, margins: { left: 60, right: 60 }, children: [P(r(t, { bold: o.bold, size: o.size }), { align: o.align || C })] });
   const heads = ['ที่', 'รหัสประจำตัว', 'ชื่อ - สกุล', 'ชั้น ม.', 'เวลามา', 'ลายมือชื่อ', 'เวลากลับ', 'ลายมือชื่อ', 'หมายเหตุ'];
   const table = new Table({ width: { size: W, type: WidthType.DXA }, columnWidths: col, rows: [
@@ -112,7 +114,7 @@ const save = (name, doc) => Packer.toBuffer(doc).then(b => fs.writeFileSync(`${o
     ['ลงชื่อ.................................ผู้รับผิดชอบโครงการ', '({owner})'], ['ลงชื่อ.................................ผู้ควบคุม', '({supervisor})'],
   ].map((ls, i) => new TableCell({ width: { size: scol[i], type: WidthType.DXA }, borders: noB, children: ls.map(t => P(r(t), { align: C })) })) })] });
   const kids = [
-    P([...brk(), r('แบบลงทะเบียนเข้าร่วม{event}', { bold: true })], { align: C }),
+    P([...brk(), r('แบบลงทะเบียนเข้าร่วม{event} ห้องเรียนพิเศษวิทยาศาสตร์ คณิตศาสตร์ โรงเรียนกุดชุมวิทยาคม', { bold: true })], { align: C }),
     P(r('{date_line}'), { align: C }),
     P(r('ณ {place}'), { align: C }),
     P(r('ระดับชั้นมัธยมศึกษาปีที่ {cls}', { bold: true }), { align: C, after: 60 }),

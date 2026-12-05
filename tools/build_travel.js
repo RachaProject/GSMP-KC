@@ -16,7 +16,7 @@ const page1 = [
   P([r('ที่', { size: 18, bold: true }), r('  {doc_no}'), r('\t'), r('วันที่ {day} เดือน {month} พ.ศ. {year}')], { tabs: [{ type: TabStopType.LEFT, position: cm(7) }] }),
   P([r('เรื่อง', { size: 18, bold: true }), r('  ขออนุญาตไปราชการ')], { border: { bottom: { style: BorderStyle.SINGLE, size: 6, color: '000000', space: 2 } }, after: 60 }),
   P([r('เรียน', { size: 18, bold: true }), r('  ผู้อำนวยการโรงเรียนกุดชุมวิทยาคม')], { before: 60 }),
-  body(r('ข้าพเจ้า {req_name} ตำแหน่ง {req_pos} กลุ่มงาน/กลุ่มสาระ {req_group} โรงเรียนกุดชุมวิทยาคม สังกัดสำนักงานเขตพื้นที่การศึกษามัธยมศึกษาศรีสะเกษ ยโสธร พร้อมด้วยบุคลากร จำนวน {companions} คน ตามรายชื่อแนบท้ายเอกสารนี้ (โปรดระบุด้านหลัง)'), { indent: { firstLine: cm(2.5) }, before: 60 }),
+  body(r('ข้าพเจ้า {req_name} ตำแหน่ง {req_pos} กลุ่มงาน/กลุ่มสาระ {req_group} โรงเรียนกุดชุมวิทยาคม สังกัดสำนักงานเขตพื้นที่การศึกษามัธยมศึกษาศรีสะเกษ ยโสธร พร้อมด้วยบุคลากร จำนวน {companions} คน ตามรายชื่อแนบท้ายเอกสารนี้ (โปรดระบุด้านหลัง){students_text}'), { indent: { firstLine: cm(2.5) }, before: 60 }),
   body(r('มีความประสงค์จะขออนุญาตไปราชการ เรื่อง {subject} ณ {place} ตามหนังสือ/คำสั่งที่ {ref_no} ลงวันที่ {ref_date} ตั้งแต่วันที่ {trip_dates} รวมไปราชการครั้งนี้ {days} วัน'), { indent: { firstLine: cm(2.5) } }),
   P([r('*หมายเหตุ ', { bold: true }), r('หากเดินทางมากกว่า 1 คน โปรดเขียนชื่อแนบท้ายด้านหลังเอกสารนี้ด้วยทุกครั้ง', { bold: true, u: true })]),
   P(r('โดยข้าพเจ้า [{c_nofee}] ไม่ขอเบิกค่าใช้จ่าย'), { indent: { left: cm(1.5) }, before: 60 }),
@@ -26,9 +26,9 @@ const page1 = [
   P(r('- ไปราชการด้วย ({c_govcar}) รถยนต์ราชการ ({c_owncar}) รถยนต์ส่วนตัว หมายเลขทะเบียน {plate}'), { indent: { left: cm(3.3) } }),
   P(r('[{c_other}] อื่นๆ {other}'), { indent: { left: cm(3.3) } }),
   P(r('จึงเรียนมาเพื่อโปรดทราบและพิจารณาอนุญาต'), { indent: { firstLine: cm(2.5) }, before: 60 }),
-  P(r('ลงชื่อ..........................................ผู้ขอ'), { indent: { left: cm(6.5) }, before: 160 }),
-  P(r('({req_name})'), { indent: { left: cm(7.5) } }),
-  P(r('ตำแหน่ง {req_pos}'), { indent: { left: cm(7.2) }, after: 100 }),
+  P(r('ลงชื่อ..........................................ผู้ขอ'), { align: AlignmentType.CENTER, indent: { left: cm(6) }, before: 160 }),
+  P(r('({req_name})'), { align: AlignmentType.CENTER, indent: { left: cm(6) } }),
+  P(r('ตำแหน่ง {req_pos}'), { align: AlignmentType.CENTER, indent: { left: cm(6) }, after: 100 }),
 ];
 const cw = [cm(5.33), cm(5.33), W - 2 * cm(5.33)];
 const box = (lines, w, i) => new TableCell({ width: { size: w, type: WidthType.DXA }, borders: B, verticalAlign: VerticalAlign.TOP,
@@ -55,6 +55,6 @@ const page2 = [
 ];
 const doc = new Document({
   styles: { default: { document: { run: { font: F, size: 32, language: { value: 'en-US', eastAsia: 'en-US', bidirectional: 'th-TH' } } } } },
-  sections: [{ properties: { page: { size: { width: 11906, height: 16838 }, margin: { top: cm(1.5), bottom: cm(1.5), left: cm(3), right: cm(2) } } }, children: [...page1, approve, ...page2] }],
+  sections: [{ properties: { page: { size: { width: 11906, height: 16838 }, margin: { top: cm(1.5), bottom: cm(1.5), left: cm(3), right: cm(2) } } }, children: [...page1, approve, ...page2, ...require('./student_list')({ docx: require('docx'), F, cm, W })] }],
 });
 Packer.toBuffer(doc).then(b => fs.writeFileSync(process.argv[2] || 'travel_raw.docx', b));

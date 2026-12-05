@@ -6,7 +6,7 @@
 <title>GSMP-KC · ระบบเอกสารห้องเรียนพิเศษวิทย์–คณิต</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=19">
+<link rel="stylesheet" href="style.css?v=21">
 </head>
 <body>
 <header class="top">
@@ -122,6 +122,9 @@
       <div class="scroll"><table class="tbl" id="people"><thead><tr><th>ที่</th><th>ชื่อ-สกุล</th><th>ตำแหน่ง</th><th>เบิกเบี้ยเลี้ยง</th><th></th></tr></thead><tbody></tbody></table></div>
       <div class="row wrap gap"><button class="btn ghost" id="add-person">+ เพิ่มคน</button>
       <label class="chk">จำนวนนักเรียน <input id="t-students" inputmode="numeric" style="width:100px" value="0"></label></div>
+      <details style="margin-top:8px"><summary class="small">รายชื่อนักเรียน (แนบท้ายบันทึกไปราชการทั้ง 2 ฉบับ · ใช้ร่วมกับหน้าคำสั่ง/ใบลงทะเบียน)</summary>
+        <p class="muted small">บรรทัดละคน: รหัสประจำตัว ชื่อ-สกุล ชั้น เช่น <code>17412 นายสมชาย ใจดี 4/1</code> · ไม่เก็บในเว็บ</p>
+        <textarea id="t-stlist" rows="6" style="width:100%;font:inherit;padding:10px;border:1px solid #C9D0CC;border-radius:8px"></textarea></details>
     </div>
 
     <div class="card">
@@ -266,7 +269,7 @@
 
 <script src="lib/pizzip.min.js"></script>
 <script src="lib/docxtemplater.min.js"></script>
-<script src="lib/thai.js?v=19"></script>
-<script src="app.js?v=19"></script>
+<script src="lib/thai.js?v=21"></script>
+<script src="app.js?v=21"></script>
 </body>
 </html>

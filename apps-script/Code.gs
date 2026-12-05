@@ -11,7 +11,7 @@
  * ทุกคำขอต้องมี key ตรงกับ KEY จึงจะอ่านหรือเขียนได้
  */
 
-const TAB = { act: 'กิจกรรม', pay: 'การเบิก', teacher: 'ครู', signer: 'ผู้ลงนาม', student: 'นักเรียน', est: 'ประมาณการโครงการ' };
+const TAB = { act: 'กิจกรรม', pay: 'การเบิก', teacher: 'ครู', signer: 'ผู้ลงนาม', student: 'นักเรียน', est: 'ประมาณการโครงการ', adv: 'ครูที่ปรึกษา' };
 
 // คอลัมน์แท็บการเบิก (K = เงินคืน เป็นสูตร ห้ามเขียนทับ)
 const PAY_COLS = ['id', 'activity', 'date', 'title', 'requester', 'amount', 'borrow', 'borrower',
@@ -28,6 +28,7 @@ function doGet(e) {
       teachers: rows_(TAB.teacher),
       signers: rows_(TAB.signer),
       estimates: SpreadsheetApp.getActive().getSheetByName(TAB.est) ? rows_(TAB.est) : [],
+      advisors: SpreadsheetApp.getActive().getSheetByName(TAB.adv) ? rows_(TAB.adv) : [],
       at: new Date().toISOString(),
     };
   });

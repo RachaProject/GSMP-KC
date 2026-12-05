@@ -311,6 +311,8 @@ function openTravel(code) {
   $('#t-date').valueAsDate = new Date();
   $('#t-src').innerHTML = S.data.activities.map(x => `<option value="${esc(x[H.code])}" ${x[H.code] === DEV_SRC[lv] ? 'selected' : ''}>${esc(x[H.code])} ${esc(x[H.name])}</option>`).join('');
   S.people = [{ name: a[H.owner], position: 'ครู', allow: true }]; S.peopleCode = code;
+  $('#t-stlist').value = S.stText[code] || '';
+  { const n0 = parseStudents($('#t-stlist').value).length; if (n0) $('#t-students').value = String(n0); }
   srcChanged();
   $('#drivers').innerHTML = DRIVERS.map(d => `<option value="${esc(d.name)}">`).join('');
   $('#t-driver').value = ''; $('#t-car').value = 'gov'; $('#t-driver-wrap').hidden = $('#t-tp03').hidden = false;
@@ -428,8 +430,13 @@ async function genTravel() {
     people: people.map((p, i) => ({ no: String(i + 1), name: p.name, position: p.position, note: '' })),
   };
   const m = v => v ? Thai.money(v) : '-';
+  const stl = parseStudents($('#t-stlist').value);
+  const stAtt = { has_students: stl.length > 0, st_title: 'บัญชีรายชื่อนักเรียนแนบท้ายบันทึก' , st_sub: `${$('#t-subject').value} จำนวน ${stl.length} คน`,
+    students: stl.map((x, i) => ({ no: String(i + 1), sid: x.sid, name: x.name, cls: x.cls ? 'ม.' + x.cls : '' })) };
+  Object.assign(reqData, stAtt, { st_title: 'บัญชีรายชื่อนักเรียนแนบท้ายบันทึกขออนุญาตไปราชการ', students_text: x.students ? ` และนักเรียน จำนวน ${x.students} คน ตามรายชื่อแนบ` : '' });
   const budData = { ...common, subject: ' ' + common.subject,
-    party: String(Math.max(people.length - 1, 0) + x.students),
+    party: `คณะครู จำนวน ${Math.max(people.length - (people.some(p => p.name === req) ? 1 : 0), 0)} คน` + (x.students ? ` และนักเรียน จำนวน ${x.students} คน ตามรายชื่อแนบ` : ''),
+    ...stAtt, st_title: 'บัญชีรายชื่อนักเรียนแนบท้ายบันทึกขอใช้งบประมาณเพื่อไปราชการ',
     start_text: oneDate($('#t-start').value), end_text: oneDate($('#t-end').value || $('#t-start').value),
     a_n: String(x.aN), a_days: String(x.aDays), a_rate: Thai.money(x.aRate), a_total: m(x.aTotal),
     t_desc: fuelDesc(), t_total: m(x.tTotal),
@@ -525,6 +532,8 @@ function renderLedger() {
 }
 function alertBox(m) { const n = $('#gen-msg') || document.body; n.className = 'note warn'; n.textContent = m; }
 
+// รายชื่อนักเรียนต่อกิจกรรม เก็บในหน่วยความจำระหว่างเปิดหน้าเว็บเท่านั้น
+S.stText = {};
 // ---------- หน้า เอกสารนักเรียน: คำสั่ง · หนังสือผู้ปกครอง · ใบลงทะเบียน ----------
 // รายชื่อนักเรียนใช้เฉพาะตอนออกเอกสาร ไม่บันทึกในเว็บหรือ repo
 const ROLE_LIST = ['ประธานกรรมการ', 'รองประธานกรรมการ', 'กรรมการ', 'กรรมการและเลขานุการ', 'กรรมการและผู้ช่วยเลขานุการ'];
@@ -560,8 +569,8 @@ function studentCtx() {
     dates: s0 ? rangeText(s0, e0) : '..............................', when: s0 && s0 !== e0 ? 'ระหว่างวันที่' : 'ในวันที่', purpose: $('#s-purpose').value.trim(),
     staff: S.peopleCode === S.act?.[H.code] ? (S.people || []).filter(p => p.name && !/ขับรถ/.test(p.position)) : [] };
 }
-function parseStudents() {
-  return $('#s-students').value.split('\n').map(l => l.trim()).filter(Boolean).map(l => {
+function parseStudents(text) {
+  return (text ?? $('#s-students').value).split('\n').map(l => l.trim()).filter(Boolean).map(l => {
     const m = l.replace(/\t+/g, ' ').match(/^(\d+)?\s*(.+?)\s+(?:ม\.)?(\d\/\d+)$/);
     return m ? { sid: m[1] || '', name: m[2].replace(/\s+/g, ' '), cls: m[3] } : { sid: '', name: l, cls: '' };
   });
@@ -571,7 +580,11 @@ function renderSupervisors() {
   $('#s-count').textContent = st.length ? `${st.length} คน · ${cls.map(c => `ม.${c} ${st.filter(x => x.cls === c).length} คน`).join(' · ')}` : 'ยังไม่มีรายชื่อ (ถ้าไม่ใส่ จะได้หนังสือผู้ปกครองแบบเว้นชื่อ 1 แผ่น และใบลงทะเบียนเปล่า)';
   const prev = Object.fromEntries($$('#s-supervisors input').map(i => [i.dataset.cls, i.value]));
   const list = cls.length ? cls : [''];
-  $('#s-supervisors').innerHTML = list.map(c => `<label>ผู้ควบคุม ${c ? 'ม.' + esc(c) : '(ใบเปล่า)'} <input data-cls="${esc(c)}" list="pool-s" value="${esc(prev[c] || S.act[H.owner])}"></label>`).join('') +
+  // ค่าเริ่มต้นผู้ควบคุม: ไปทั้งห้อง = ครูที่ปรึกษา (แท็บ "ครูที่ปรึกษา") · ไปแข่ง = ครูที่ไปด้วยตามหน้าไปราชการ
+  const goers = S.peopleCode === S.act[H.code] ? (S.people || []).filter(p => p.name && /^ครู/.test(p.position)).map(p => p.name) : [];
+  const adv = c => { const a0 = (S.data.advisors || []).find(x => String(x['ชั้น/ห้อง']).replace(/^ม\./, '') === c); return a0 ? [a0['ครูที่ปรึกษา'], a0['ครูที่ปรึกษา (คนที่ 2)']].filter(Boolean).join(', ') : ''; };
+  const def = (c, i) => $('#s-kind').value === 'contest' ? (goers[i % Math.max(goers.length, 1)] || S.act[H.owner]) : (adv(c) || S.act[H.owner]);
+  $('#s-supervisors').innerHTML = list.map((c, i) => `<label>ผู้ควบคุม ${c ? 'ม.' + esc(c) : '(ใบเปล่า)'} <input data-cls="${esc(c)}" list="pool-s" value="${esc(prev[c] || def(c, i))}"></label>`).join('') +
     `<datalist id="pool-s">${personPool().map(p => `<option value="${esc(p.name)}">`).join('')}</datalist>`;
 }
 function renderGroups() {
@@ -600,6 +613,7 @@ function openStudent(code) {
   ['#s-event', '#s-place', '#s-purpose', '#s-students', '#s-order_no', '#s-letter_no', '#s-contacts'].forEach(id => { $(id).value = ''; });
   ['#s-subject', '#s-intro', '#s-pbody'].forEach(id => delete $(id).dataset.edited);
   $('#s-event').value = a[H.name];
+  $('#s-students').value = S.stText[code] || '';
   $('#s-start').value = $('#s-end').value = '';
   $('#s-order_date').valueAsDate = new Date(); $('#s-letter_date').valueAsDate = new Date();
   $('#s-kind').value = /แข่ง|เลิศ/.test(a[H.name] + (a[H.note] || '')) ? 'contest' : /ค้างคืน|ค่าย/.test(a[H.name] + (a[H.note] || '')) ? 'camp' : 'school';
@@ -618,7 +632,7 @@ async function pullStudents() {
     const r = await api('GET', { what: 'students' });
     const rows = (r.students || []).filter(x => !want.length || want.includes(String(x['ชั้น/ห้อง']).replace(/^ม\./, '')));
     if (!rows.length) { msg.className = 'note warn'; msg.textContent = 'ไม่พบรายชื่อในแท็บ "นักเรียน" ของชีตสำหรับห้องที่เลือก'; return; }
-    $('#s-students').value = rows.map(x => `${x['รหัสประจำตัว']} ${x['คำนำหน้า']}${x['ชื่อ']} ${x['นามสกุล']} ${String(x['ชั้น/ห้อง']).replace(/^ม\./, '')}`).join('\n');
+    $('#s-students').value = S.stText[S.act[H.code]] = rows.map(x => `${x['รหัสประจำตัว']} ${x['คำนำหน้า']}${x['ชื่อ']} ${x['นามสกุล']} ${String(x['ชั้น/ห้อง']).replace(/^ม\./, '')}`).join('\n');
     renderSupervisors(); autoTexts();
     msg.className = 'note ok'; msg.textContent = `ดึงรายชื่อ ${rows.length} คนแล้ว`;
   } catch (e) { msg.className = 'note warn'; msg.textContent = 'ดึงรายชื่อไม่สำเร็จ: ' + e.message; }
@@ -640,8 +654,7 @@ async function genStudent() {
   const subject = `ขออนุญาตให้นักเรียนเข้าร่วม${c.event} ห้องเรียนพิเศษวิทยาศาสตร์ คณิตศาสตร์ โรงเรียนกุดชุมวิทยาคม ณ ${c.place}`;
   const letterBase = { ...common, letter_no: $('#s-letter_no').value || '....................', l_day: ld.day, l_month: ld.month, l_year: ld.year,
     subject, body: $('#s-pbody').value, contacts: $('#s-contacts').value || '..................................................' };
-  const letters = (st.length ? st : [{ name: '..................................................', cls: '....../......' }])
-    .map((x, i) => ({ ...letterBase, brk: i > 0, student: x.name, cls: x.cls || '....../......' }));
+  const letter = { ...letterBase, event: c.event };
   const s0 = $('#s-start').value;
   const wd = s0 ? ['อาทิตย์', 'จันทร์', 'อังคาร', 'พุธ', 'พฤหัสบดี', 'ศุกร์', 'เสาร์'][new Date(s0).getDay()] : '';
   const dl = s0 ? (() => { const t = Thai.thDate(s0); return `วัน${wd} ที่ ${t.day} เดือน${t.month} พ.ศ. ${t.year}`; })() : 'วันที่ ........ เดือน .................... พ.ศ. ..........';
@@ -661,9 +674,9 @@ async function genStudent() {
   try {
     const tag = `${a[H.code]}-${s0 || 'ไม่ระบุวัน'}`;
     download(await fillDocx('templates/order.docx', order), safeName(`คำสั่งแต่งตั้ง-${tag}.docx`));
-    download(await fillDocx('templates/parent.docx', { letters }), safeName(`หนังสือขออนุญาตผู้ปกครอง-${tag}.docx`));
+    download(await fillDocx('templates/parent.docx', letter), safeName(`หนังสือขออนุญาตผู้ปกครอง-${tag}.docx`));
     download(await fillDocx('templates/register.docx', { pages }), safeName(`แบบลงทะเบียน-${tag}.docx`));
-    msg.className = 'note ok'; msg.textContent = `ดาวน์โหลด 3 ฉบับแล้ว (หนังสือผู้ปกครอง ${letters.length} แผ่น · ใบลงทะเบียน ${pages.length} หน้า)`;
+    msg.className = 'note ok'; msg.textContent = `ดาวน์โหลด 3 ฉบับแล้ว (หนังสือผู้ปกครอง 1 แบบ ถ่ายเอกสารตามจำนวนนักเรียน · ใบลงทะเบียน ${pages.length} หน้า)`;
   } catch (e) { msg.className = 'note warn'; msg.textContent = 'ออกเอกสารไม่สำเร็จ: ' + e.message; }
 }
 
@@ -722,10 +735,11 @@ document.addEventListener('DOMContentLoaded', () => {
   $('#gen-student').onclick = genStudent;
   $('#s-pull').onclick = pullStudents;
   $('#s-add-group').onclick = () => { S.groups.push({ title: 'คณะกรรมการ...', members: '', duties: 'ปฏิบัติหน้าที่อื่น ๆ ตามที่ได้รับมอบหมาย' }); renderGroups(); };
-  $('#s-students').addEventListener('input', () => { renderSupervisors(); autoTexts(); });
+  $('#s-students').addEventListener('input', () => { S.stText[S.act[H.code]] = $('#s-students').value; renderSupervisors(); autoTexts(); });
+  $('#t-stlist').addEventListener('input', () => { S.stText[S.act[H.code]] = $('#t-stlist').value; const n0 = parseStudents($('#t-stlist').value).length; if (n0) { $('#t-students').value = String(n0); travelCalc(); } });
   ['#s-subject', '#s-intro', '#s-pbody'].forEach(id => $(id).addEventListener('input', () => { $(id).dataset.edited = '1'; }));
   ['#s-event', '#s-place', '#s-start', '#s-end', '#s-purpose'].forEach(id => $(id).addEventListener('input', () => autoTexts()));
-  $('#s-kind').addEventListener('change', () => { S.groups = presetGroups($('#s-kind').value, S.act, studentCtx()); renderGroups(); autoTexts(); });
+  $('#s-kind').addEventListener('change', () => { S.groups = presetGroups($('#s-kind').value, S.act, studentCtx()); renderGroups(); $('#s-supervisors').innerHTML = ''; renderSupervisors(); autoTexts(); });
   ['#f-act_start', '#f-act_end'].forEach(id => $(id).addEventListener('change', actChanged));
   $('#cal-prev').onclick = () => { S.calMonth = new Date(S.calMonth.getFullYear(), S.calMonth.getMonth() - 1, 1); renderCal(); };
   $('#cal-next').onclick = () => { S.calMonth = new Date(S.calMonth.getFullYear(), S.calMonth.getMonth() + 1, 1); renderCal(); };
