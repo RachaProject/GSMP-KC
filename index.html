@@ -6,7 +6,7 @@
 <title>GSMP-KC · ระบบเอกสารห้องเรียนพิเศษวิทย์–คณิต</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=15">
+<link rel="stylesheet" href="style.css?v=19">
 </head>
 <body>
 <header class="top">
@@ -169,6 +169,66 @@
     </div>
   </section>
 
+  <!-- เอกสารนักเรียน: คำสั่ง · หนังสือผู้ปกครอง · ใบลงทะเบียน -->
+  <section id="view-student" class="view" hidden>
+    <button class="link" data-back>← กลับไปเลือกกิจกรรม</button>
+    <div id="student-head"></div>
+
+    <div class="card">
+      <h2>ก. ข้อมูลงาน</h2>
+      <div class="fields">
+        <label>ลักษณะงาน <select id="s-kind"><option value="camp">ค่าย/ทัศนศึกษา ค้างคืน</option><option value="contest">พานักเรียนไปแข่งขัน</option><option value="school">จัดในโรงเรียน</option></select></label>
+        <label class="wide">ชื่องาน (ใช้ในทุกฉบับ) <input id="s-event" placeholder="เช่น ค่ายปฏิบัติการนิติวิทยาศาสตร์ / การแข่งขันทักษะคณิตศาสตร์ ระดับภาค"></label>
+        <label class="wide">สถานที่ <input id="s-place" placeholder="เช่น โรงแรมภูวิว รีสอร์ท อำเภอปากช่อง จังหวัดนครราชสีมา"></label>
+        <label>วันเริ่ม <input id="s-start" type="date"></label>
+        <label>วันสิ้นสุด <input id="s-end" type="date"></label>
+        <label class="wide">วัตถุประสงค์ (ประโยคสั้น ใช้ในคำสั่งและหนังสือผู้ปกครอง) <input id="s-purpose" placeholder="เช่น เพื่อให้นักเรียนได้บูรณาการการเรียนรู้และนำเอาเรื่องราวทางสาขาต่าง ๆ ของนิติวิทยาศาสตร์มาสะท้อนผ่านกิจกรรม"></label>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>ข. รายชื่อนักเรียน</h2>
+      <p class="muted small">วางรายชื่อบรรทัดละคน: รหัสประจำตัว ชื่อ-สกุล ชั้น (เช่น <code>17412 นายสมชาย ใจดี 4/1</code>) หรือดึงจากแท็บ "นักเรียน" ในชีต รายชื่อไม่ถูกเก็บในเว็บ</p>
+      <div class="row wrap gap"><input id="s-classes" placeholder="ห้องที่จะดึง เช่น 4/1, 5/1, 6/1" style="max-width:320px"><button class="btn ghost" id="s-pull">ดึงจากชีต</button></div>
+      <textarea id="s-students" rows="8" style="width:100%;margin-top:8px;font:inherit;padding:10px;border:1px solid #C9D0CC;border-radius:8px"></textarea>
+      <div id="s-count" class="muted small"></div>
+    </div>
+
+    <div class="card">
+      <h2>ค. คำสั่งแต่งตั้ง (เลขที่คำสั่งเขียนเองภายหลังได้)</h2>
+      <div class="fields">
+        <label>ลงวันที่ (สั่ง ณ วันที่) <input id="s-order_date" type="date"></label>
+        <label>เลขที่คำสั่ง <input id="s-order_no" placeholder="เว้นว่างได้"></label>
+        <label class="wide">เรื่อง <input id="s-subject"></label>
+        <label class="wide">ย่อหน้าแรก (ระบบเขียนให้ แก้ได้) <textarea id="s-intro" rows="4" style="font:inherit;padding:10px;border:1px solid #C9D0CC;border-radius:8px"></textarea></label>
+        <label class="chk"><input type="checkbox" id="s-attach" checked> แนบบัญชีรายชื่อนักเรียนท้ายคำสั่ง</label>
+      </div>
+      <p class="muted small">คณะกรรมการ: บรรทัดละคน รูปแบบ <code>ชื่อ-สกุล | ตำแหน่ง | หน้าที่ในคณะ</code> · หน้าที่: บรรทัดละข้อ · <code>[งาน]</code> ระบบแทนด้วย ชื่องาน ณ สถานที่ ระหว่างวันที่</p>
+      <div id="s-groups"></div>
+      <button class="btn ghost" id="s-add-group">+ เพิ่มคณะกรรมการ</button>
+    </div>
+
+    <div class="card">
+      <h2>ง. หนังสือขออนุญาตผู้ปกครอง (ออกคนละ 1 หน้า พร้อมชื่อนักเรียน)</h2>
+      <div class="fields">
+        <label>ที่ ศธ 04336.74/ <input id="s-letter_no" placeholder="เช่น ว716 (เว้นว่างได้)"></label>
+        <label>ลงวันที่ <input id="s-letter_date" type="date"></label>
+        <label class="wide">เนื้อความ (ระบบเขียนให้ แก้ได้) <textarea id="s-pbody" rows="4" style="font:inherit;padding:10px;border:1px solid #C9D0CC;border-radius:8px"></textarea></label>
+        <label class="wide">ครูผู้รับผิดชอบโครงการ (ชื่อ และเบอร์โทร) <input id="s-contacts" placeholder="เช่น นายรชา องอาจ 095-6623216, นายสมศักดิ์ น้ำทอง 083-4093841"></label>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>จ. แบบลงทะเบียน (30 คนต่อหน้า แยกห้อง)</h2>
+      <div id="s-supervisors" class="fields"></div>
+    </div>
+
+    <div class="card actions">
+      <button class="btn" id="gen-student">ออกคำสั่ง + หนังสือผู้ปกครอง + แบบลงทะเบียน (.docx)</button>
+      <div id="student-msg" class="note"></div>
+    </div>
+  </section>
+
   <!-- บัญชีคุมงบ -->
   <section id="view-ledger" class="view" hidden>
     <div class="row wrap gap between">
@@ -206,7 +266,7 @@
 
 <script src="lib/pizzip.min.js"></script>
 <script src="lib/docxtemplater.min.js"></script>
-<script src="lib/thai.js?v=15"></script>
-<script src="app.js?v=15"></script>
+<script src="lib/thai.js?v=19"></script>
+<script src="app.js?v=19"></script>
 </body>
 </html>

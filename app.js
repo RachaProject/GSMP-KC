@@ -83,10 +83,12 @@ function renderActs() {
       ${a[H.note] ? `<div class="muted small">${esc(a[H.note])}</div>` : ''}
       <div class="row gap"><button class="btn" style="flex:1" data-open="${esc(a[H.code])}">ขออนุญาตดำเนินกิจกรรม</button>
       <button class="btn ghost" style="flex:1" data-travel="${esc(a[H.code])}">ไปราชการ</button></div>
+      <button class="btn ghost" data-student="${esc(a[H.code])}">คำสั่ง · หนังสือผู้ปกครอง · ใบลงทะเบียน</button>
     </article>`;
   }).join('') : '<div class="empty card">ไม่มีกิจกรรมในตัวเลือกนี้</div>';
   $$('[data-open]').forEach(b => b.onclick = () => openForm(b.dataset.open));
   $$('[data-travel]').forEach(b => b.onclick = () => openTravel(b.dataset.travel));
+  $$('[data-student]').forEach(b => b.onclick = () => openStudent(b.dataset.student));
 }
 
 // ---------- หน้า ฟอร์ม ----------
@@ -273,7 +275,7 @@ async function genApproval() {
 // เติมแม่แบบ .docx (ข้อความไทยทุกช่องแทรกตัวแบ่งคำให้ Word ตัดบรรทัดถูก)
 async function fillDocx(path, data) {
   const buf = await (await fetch(path)).arrayBuffer();
-  const prep = v => Array.isArray(v) ? v.map(prep) : (v && typeof v === 'object') ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, prep(x)])) : Thai.breakThai(Thai.arabic(v));
+  const prep = v => typeof v === 'boolean' ? v : Array.isArray(v) ? v.map(prep) : (v && typeof v === 'object') ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, prep(x)])) : Thai.breakThai(Thai.arabic(v));
   const doc = new window.docxtemplater(new PizZip(buf), { paragraphLoop: true, linebreaks: true, nullGetter: () => '' });
   doc.render(prep(data));
   return doc.getZip().generate({ type: 'blob', mimeType: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' });
@@ -308,7 +310,7 @@ function openTravel(code) {
   $('#t-req').innerHTML = pool.map(p => `<option ${p.name === a[H.owner] ? 'selected' : ''}>${esc(p.name)}</option>`).join('');
   $('#t-date').valueAsDate = new Date();
   $('#t-src').innerHTML = S.data.activities.map(x => `<option value="${esc(x[H.code])}" ${x[H.code] === DEV_SRC[lv] ? 'selected' : ''}>${esc(x[H.code])} ${esc(x[H.name])}</option>`).join('');
-  S.people = [{ name: a[H.owner], position: 'ครู', allow: true }];
+  S.people = [{ name: a[H.owner], position: 'ครู', allow: true }]; S.peopleCode = code;
   srcChanged();
   $('#drivers').innerHTML = DRIVERS.map(d => `<option value="${esc(d.name)}">`).join('');
   $('#t-driver').value = ''; $('#t-car').value = 'gov'; $('#t-driver-wrap').hidden = $('#t-tp03').hidden = false;
@@ -523,6 +525,148 @@ function renderLedger() {
 }
 function alertBox(m) { const n = $('#gen-msg') || document.body; n.className = 'note warn'; n.textContent = m; }
 
+// ---------- หน้า เอกสารนักเรียน: คำสั่ง · หนังสือผู้ปกครอง · ใบลงทะเบียน ----------
+// รายชื่อนักเรียนใช้เฉพาะตอนออกเอกสาร ไม่บันทึกในเว็บหรือ repo
+const ROLE_LIST = ['ประธานกรรมการ', 'รองประธานกรรมการ', 'กรรมการ', 'กรรมการและเลขานุการ', 'กรรมการและผู้ช่วยเลขานุการ'];
+function presetGroups(kind, a, ctx) {
+  const vp = signer('รองผู้อำนวยการกลุ่มบริหารวิชาการ'), owner = a[H.owner];
+  const head = signer(a[H.level] === 'ม.ต้น' ? 'หัวหน้าห้องเรียนพิเศษ ม.ต้น' : 'หัวหน้าห้องเรียนพิเศษ ม.ปลาย') || owner;
+  const where = '[งาน]'; // แทนด้วย ชื่องาน ณ สถานที่ ระหว่างวันที่ ... ตอนออกเอกสาร
+  const admin = { title: 'คณะกรรมการอำนวยการ ประกอบด้วย', members: [
+    `${signer('ผู้อำนวยการ')} | ผู้อำนวยการโรงเรียนกุดชุมวิทยาคม | ประธานกรรมการ`,
+    `${vp} | รองผู้อำนวยการกลุ่มบริหารวิชาการ | รองประธานกรรมการ`,
+    `${signer('รองผู้อำนวยการกลุ่มบริหารงานบุคคล')} | รองผู้อำนวยการกลุ่มบริหารงานบุคคล | กรรมการ`,
+    `${signer('รองผู้อำนวยการกลุ่มบริหารทั่วไป')} | รองผู้อำนวยการกลุ่มบริหารทั่วไป | กรรมการ`,
+    `${signer('รองผู้อำนวยการกลุ่มบริหารงบประมาณ')} | รองผู้อำนวยการกลุ่มบริหารงบประมาณ | กรรมการ`,
+    `${owner} | ครู | กรรมการและเลขานุการ`,
+    ...(head !== owner ? [`${head} | ครู | กรรมการและผู้ช่วยเลขานุการ`] : []),
+  ].join('\n'), duties: ['ให้คำปรึกษา เสนอแนะ สนับสนุน อำนวยความสะดวกให้เป็นไปอย่างมีประสิทธิภาพ', 'ตัดสินใจแก้ปัญหาที่อาจเกิดขึ้นระหว่างการดำเนินการ', 'กำกับดูแลการปฏิบัติหน้าที่ของคณะกรรมการฝ่ายต่าง ๆ ให้เป็นไปอย่างมีประสิทธิภาพ'].join('\n') };
+  const staff = (ctx.staff.length ? ctx.staff : [{ name: owner, position: 'ครู' }]);
+  const staffLines = (chair) => staff.map((p, i) => `${p.name} | ${p.position} | ${i === 0 ? chair : i === staff.length - 1 && staff.length > 1 ? 'กรรมการและเลขานุการ' : 'กรรมการ'}`).join('\n');
+  if (kind === 'contest') return [admin, { title: 'ครูควบคุมนักเรียนเข้าร่วมการแข่งขัน ประกอบด้วย', members: staffLines('ประธานกรรมการ'), duties: [
+    `ควบคุมดูแลนักเรียนเข้าร่วม${where}`, 'ดูแลความปลอดภัยของนักเรียนตลอดการเดินทางและการแข่งขัน', 'ปฏิบัติหน้าที่อื่น ๆ ตามที่ได้รับมอบหมาย'].join('\n') }];
+  const ops = { title: kind === 'camp' ? 'คณะกรรมการดำเนินงานและควบคุมดูแลนักเรียน' : 'คณะกรรมการดำเนินงาน', members: staffLines('ประธานกรรมการ'), duties: [
+    `ดำเนินกิจกรรม${where}`, ...(kind === 'camp' ? ['ควบคุมดูแลพนักงานขับรถไม่ให้ขับรถเร็วเกินกฎหมายกำหนด', 'ดูแลนักเรียนเข้าร่วมกิจกรรมให้อยู่ในความเรียบร้อยและปลอดภัยตลอดการจัดกิจกรรม'] : ['ดูแลนักเรียนเข้าร่วมกิจกรรมให้อยู่ในความเรียบร้อย']), 'ปฏิบัติหน้าที่อื่น ๆ ตามที่ได้รับมอบหมาย'].join('\n') };
+  const sub = (title, d) => ({ title, members: `${owner} | ครู | ประธานกรรมการ`, duties: [d, 'ปฏิบัติหน้าที่อื่น ๆ ตามที่ได้รับมอบหมาย'].join('\n') });
+  const extra = kind === 'camp'
+    ? [sub('คณะกรรมการดำเนินงานฝ่ายบันทึกภาพ', `บันทึกภาพตลอดการนำนักเรียนเข้าร่วม${where}`), sub('คณะกรรมการดำเนินงานฝ่ายพยาบาล', `จัดเตรียมยาและเวชภัณฑ์สำหรับนักเรียนที่เข้าร่วม${where}`), sub('คณะกรรมการดำเนินงานฝ่ายวัดผลและประเมินผล', 'สรุปรายงานการประเมินเพื่อนำเสนอต่อฝ่ายบริหาร')]
+    : [sub('คณะกรรมการฝ่ายสถานที่', 'จัดเตรียมสถานที่ ประสานการขอใช้สถานที่และอุปกรณ์'), sub('คณะกรรมการดำเนินงานฝ่ายวัดผลและประเมินผล', 'สรุปรายงานการประเมินเพื่อนำเสนอต่อฝ่ายบริหาร')];
+  return [admin, ops, ...extra];
+}
+
+function studentCtx() {
+  const s0 = $('#s-start').value, e0 = $('#s-end').value || s0;
+  return { event: $('#s-event').value.trim() || '..............................', place: $('#s-place').value.trim() || '..............................',
+    dates: s0 ? rangeText(s0, e0) : '..............................', when: s0 && s0 !== e0 ? 'ระหว่างวันที่' : 'ในวันที่', purpose: $('#s-purpose').value.trim(),
+    staff: S.peopleCode === S.act?.[H.code] ? (S.people || []).filter(p => p.name && !/ขับรถ/.test(p.position)) : [] };
+}
+function parseStudents() {
+  return $('#s-students').value.split('\n').map(l => l.trim()).filter(Boolean).map(l => {
+    const m = l.replace(/\t+/g, ' ').match(/^(\d+)?\s*(.+?)\s+(?:ม\.)?(\d\/\d+)$/);
+    return m ? { sid: m[1] || '', name: m[2].replace(/\s+/g, ' '), cls: m[3] } : { sid: '', name: l, cls: '' };
+  });
+}
+function renderSupervisors() {
+  const st = parseStudents(), cls = [...new Set(st.map(x => x.cls).filter(Boolean))];
+  $('#s-count').textContent = st.length ? `${st.length} คน · ${cls.map(c => `ม.${c} ${st.filter(x => x.cls === c).length} คน`).join(' · ')}` : 'ยังไม่มีรายชื่อ (ถ้าไม่ใส่ จะได้หนังสือผู้ปกครองแบบเว้นชื่อ 1 แผ่น และใบลงทะเบียนเปล่า)';
+  const prev = Object.fromEntries($$('#s-supervisors input').map(i => [i.dataset.cls, i.value]));
+  const list = cls.length ? cls : [''];
+  $('#s-supervisors').innerHTML = list.map(c => `<label>ผู้ควบคุม ${c ? 'ม.' + esc(c) : '(ใบเปล่า)'} <input data-cls="${esc(c)}" list="pool-s" value="${esc(prev[c] || S.act[H.owner])}"></label>`).join('') +
+    `<datalist id="pool-s">${personPool().map(p => `<option value="${esc(p.name)}">`).join('')}</datalist>`;
+}
+function renderGroups() {
+  $('#s-groups').innerHTML = S.groups.map((g, i) => `<div class="grp">
+    <div class="row gap"><b>${i + 1}.</b><input data-g="${i}" data-gk="title" value="${esc(g.title)}" style="flex:1"><button class="link" data-gdel="${i}">ลบคณะนี้</button></div>
+    <label class="small">กรรมการ (ชื่อ | ตำแหน่ง | หน้าที่ในคณะ)<textarea data-g="${i}" data-gk="members" rows="${Math.max(3, g.members.split('\n').length)}">${esc(g.members)}</textarea></label>
+    <label class="small">มีหน้าที่ (บรรทัดละข้อ)<textarea data-g="${i}" data-gk="duties" rows="${Math.max(2, g.duties.split('\n').length)}">${esc(g.duties)}</textarea></label></div>`).join('');
+  $$('#s-groups [data-gk]').forEach(el => el.oninput = () => { S.groups[el.dataset.g][el.dataset.gk] = el.value; });
+  $$('[data-gdel]').forEach(b => b.onclick = () => { S.groups.splice(+b.dataset.gdel, 1); renderGroups(); });
+}
+function autoTexts(force) {
+  const a = S.act, c = studentCtx(), kind = $('#s-kind').value;
+  const st = parseStudents(), cls = [...new Set(st.map(x => x.cls).filter(Boolean))].map(x => 'ม.' + x).join(', ');
+  const acad = termOf($('#s-start').value).year;
+  const set = (id, v) => { const el = $(id); if (force || !el.dataset.edited) el.value = v; };
+  set('#s-subject', kind === 'contest' ? `แต่งตั้งครูควบคุมนักเรียนห้องเรียนพิเศษวิทยาศาสตร์ คณิตศาสตร์ เข้าร่วม${c.event} ณ ${c.place}`
+    : `แต่งตั้งคณะกรรมการดำเนินกิจกรรมและปฏิบัติหน้าที่ควบคุมนักเรียนห้องเรียนพิเศษวิทยาศาสตร์ คณิตศาสตร์ เข้าร่วม${c.event} ณ ${c.place} ${c.when} ${c.dates}`);
+  set('#s-intro', `ด้วยงานห้องเรียนพิเศษวิทยาศาสตร์ คณิตศาสตร์ โรงเรียนกุดชุมวิทยาคม อำเภอกุดชุม จังหวัดยโสธร มีกำหนดการ${kind === 'contest' ? 'นำนักเรียนเข้าร่วม' : 'จัด'}${c.event} ณ ${c.place} ${c.when} ${c.dates} ของนักเรียนโครงการห้องเรียนพิเศษวิทยาศาสตร์ คณิตศาสตร์ ประจำปีการศึกษา ${acad}${cls ? ' ชั้น ' + cls : ''} ${c.purpose}`.trim());
+  set('#s-pbody', `ด้วยงานห้องเรียนพิเศษวิทยาศาสตร์ คณิตศาสตร์ โรงเรียนกุดชุมวิทยาคม ได้${kind === 'contest' ? 'นำนักเรียนเข้าร่วม' : 'จัด'}${c.event} ${c.purpose} ซึ่งจะจัดกิจกรรม${c.when} ${c.dates} ณ ${c.place}`.replace(/\s+/g, ' '));
+}
+
+function openStudent(code) {
+  const a = S.data.activities.find(x => x[H.code] === code);
+  S.act = a;
+  $('#student-head').innerHTML = `<div class="muted small">${esc(PROJECT(a[H.level]))}</div><h1>คำสั่ง · หนังสือผู้ปกครอง · ใบลงทะเบียน · ${esc(a[H.name])}</h1>`;
+  ['#s-event', '#s-place', '#s-purpose', '#s-students', '#s-order_no', '#s-letter_no', '#s-contacts'].forEach(id => { $(id).value = ''; });
+  ['#s-subject', '#s-intro', '#s-pbody'].forEach(id => delete $(id).dataset.edited);
+  $('#s-event').value = a[H.name];
+  $('#s-start').value = $('#s-end').value = '';
+  $('#s-order_date').valueAsDate = new Date(); $('#s-letter_date').valueAsDate = new Date();
+  $('#s-kind').value = /แข่ง|เลิศ/.test(a[H.name] + (a[H.note] || '')) ? 'contest' : /ค้างคืน|ค่าย/.test(a[H.name] + (a[H.note] || '')) ? 'camp' : 'school';
+  $('#s-classes').value = a[H.level] === 'ม.ต้น' ? '1/1, 2/1, 3/1' : '4/1, 5/1, 6/1';
+  $('#s-pull').disabled = !S.live;
+  S.groups = presetGroups($('#s-kind').value, a, studentCtx());
+  renderGroups(); renderSupervisors(); autoTexts(true);
+  $('#student-msg').textContent = '';
+  show('student');
+}
+
+async function pullStudents() {
+  const msg = $('#student-msg');
+  try {
+    const want = $('#s-classes').value.split(/[,\s]+/).map(x => x.replace(/^ม\./, '')).filter(Boolean);
+    const r = await api('GET', { what: 'students' });
+    const rows = (r.students || []).filter(x => !want.length || want.includes(String(x['ชั้น/ห้อง']).replace(/^ม\./, '')));
+    if (!rows.length) { msg.className = 'note warn'; msg.textContent = 'ไม่พบรายชื่อในแท็บ "นักเรียน" ของชีตสำหรับห้องที่เลือก'; return; }
+    $('#s-students').value = rows.map(x => `${x['รหัสประจำตัว']} ${x['คำนำหน้า']}${x['ชื่อ']} ${x['นามสกุล']} ${String(x['ชั้น/ห้อง']).replace(/^ม\./, '')}`).join('\n');
+    renderSupervisors(); autoTexts();
+    msg.className = 'note ok'; msg.textContent = `ดึงรายชื่อ ${rows.length} คนแล้ว`;
+  } catch (e) { msg.className = 'note warn'; msg.textContent = 'ดึงรายชื่อไม่สำเร็จ: ' + e.message; }
+}
+
+async function genStudent() {
+  const a = S.act, msg = $('#student-msg'), c = studentCtx(), st = parseStudents();
+  const od = Thai.thDate($('#s-order_date').value || new Date()), ld = Thai.thDate($('#s-letter_date').value || new Date());
+  const groups = S.groups.map((g, i) => ({
+    gno: String(i + 1), title: g.title,
+    members: g.members.split('\n').map(x => x.trim()).filter(Boolean).map((x, j) => { const [name, position = '', role = ''] = x.split('|').map(y => y.trim()); return { mno: `${i + 1}.${j + 1}`, name, position, role }; }),
+    duties: g.duties.split('\n').map(x => x.trim()).filter(Boolean).map((d, j) => ({ dno: String(j + 1), d: d.replace(/\[งาน\]/g, `${c.event} ณ ${c.place} ${c.when} ${c.dates}`), lbl: j === 0 ? 'มีหน้าที่' : '' })),
+  }));
+  const common = { sig_director: signer('ผู้อำนวยการ'), director_title: 'ผู้อำนวยการโรงเรียนกุดชุมวิทยาคม' };
+  const order = { ...common, order_no: $('#s-order_no').value || '..........', year: od.year, day: od.day, month: od.month,
+    subject: $('#s-subject').value, intro: $('#s-intro').value, groups, event: c.event,
+    has_students: $('#s-attach').checked && st.length > 0, student_count: String(st.length),
+    students: st.map((x, i) => ({ no: String(i + 1), sid: x.sid, name: x.name, cls: x.cls ? 'ม.' + x.cls : '' })) };
+  const subject = `ขออนุญาตให้นักเรียนเข้าร่วม${c.event} ห้องเรียนพิเศษวิทยาศาสตร์ คณิตศาสตร์ โรงเรียนกุดชุมวิทยาคม ณ ${c.place}`;
+  const letterBase = { ...common, letter_no: $('#s-letter_no').value || '....................', l_day: ld.day, l_month: ld.month, l_year: ld.year,
+    subject, body: $('#s-pbody').value, contacts: $('#s-contacts').value || '..................................................' };
+  const letters = (st.length ? st : [{ name: '..................................................', cls: '....../......' }])
+    .map((x, i) => ({ ...letterBase, brk: i > 0, student: x.name, cls: x.cls || '....../......' }));
+  const s0 = $('#s-start').value;
+  const wd = s0 ? ['อาทิตย์', 'จันทร์', 'อังคาร', 'พุธ', 'พฤหัสบดี', 'ศุกร์', 'เสาร์'][new Date(s0).getDay()] : '';
+  const dl = s0 ? (() => { const t = Thai.thDate(s0); return `วัน${wd} ที่ ${t.day} เดือน${t.month} พ.ศ. ${t.year}`; })() : 'วันที่ ........ เดือน .................... พ.ศ. ..........';
+  const sup = Object.fromEntries($$('#s-supervisors input').map(i => [i.dataset.cls, i.value]));
+  // ห้องละหน้า (30 คน/หน้า) ถ้ารวมทั้งหมดไม่เกิน 30 คน รวมไว้หน้าเดียว
+  const clsList = [...new Set(st.map(x => x.cls))];
+  const byCls = !st.length ? [['', []]] : st.length <= 30 && clsList.length > 1 ? [[clsList.join(', '), st]] : clsList.map(k => [k, st.filter(x => x.cls === k)]);
+  const pages = [];
+  byCls.forEach(([k, list]) => {
+    for (let p = 0; p < Math.max(1, Math.ceil(list.length / 30)); p++) {
+      const chunk = list.slice(p * 30, p * 30 + 30);
+      const rows = chunk.map((x, j) => ({ no: String(p * 30 + j + 1), sid: x.sid, name: x.name, cls: x.cls }));
+      while (rows.length < 30) rows.push({ no: String(p * 30 + rows.length + 1), sid: '', name: '', cls: '' });
+      pages.push({ brk: pages.length > 0, event: c.event, date_line: dl, place: c.place, cls: k || '....../......', rows, owner: a[H.owner], supervisor: sup[k] || sup[clsList[0]] || a[H.owner] });
+    }
+  });
+  try {
+    const tag = `${a[H.code]}-${s0 || 'ไม่ระบุวัน'}`;
+    download(await fillDocx('templates/order.docx', order), safeName(`คำสั่งแต่งตั้ง-${tag}.docx`));
+    download(await fillDocx('templates/parent.docx', { letters }), safeName(`หนังสือขออนุญาตผู้ปกครอง-${tag}.docx`));
+    download(await fillDocx('templates/register.docx', { pages }), safeName(`แบบลงทะเบียน-${tag}.docx`));
+    msg.className = 'note ok'; msg.textContent = `ดาวน์โหลด 3 ฉบับแล้ว (หนังสือผู้ปกครอง ${letters.length} แผ่น · ใบลงทะเบียน ${pages.length} หน้า)`;
+  } catch (e) { msg.className = 'note warn'; msg.textContent = 'ออกเอกสารไม่สำเร็จ: ' + e.message; }
+}
+
 // ---------- ปฏิทินงาน ----------
 // ข้อมูลมาจากรายการในบัญชีคุมงบ (คอลัมน์ วันเริ่ม/วันสิ้นสุด/สถานที่/ประเภท) ถ้ายังไม่เชื่อมชีต ใช้รายการที่ออกในรอบนี้
 S.events = [];
@@ -565,7 +709,7 @@ function renderCal() {
 // ---------- การนำทาง ----------
 function show(view) {
   $$('.view').forEach(v => v.hidden = v.id !== 'view-' + view);
-  $$('.tabs button').forEach(b => b.classList.toggle('on', b.dataset.view === view || ((view === 'form' || view === 'travel') && b.dataset.view === 'acts')));
+  $$('.tabs button').forEach(b => b.classList.toggle('on', b.dataset.view === view || ((view === 'form' || view === 'travel' || view === 'student') && b.dataset.view === 'acts')));
   window.scrollTo(0, 0);
 }
 
@@ -575,6 +719,13 @@ document.addEventListener('DOMContentLoaded', () => {
   $('#only-test').onchange = e => { S.onlyTest = e.target.checked; renderActs(); };
   $('#add-item').onclick = () => { S.items.push({ name: '', amount: '', note: '' }); renderItems(); };
   $('#gen-approval').onclick = genApproval;
+  $('#gen-student').onclick = genStudent;
+  $('#s-pull').onclick = pullStudents;
+  $('#s-add-group').onclick = () => { S.groups.push({ title: 'คณะกรรมการ...', members: '', duties: 'ปฏิบัติหน้าที่อื่น ๆ ตามที่ได้รับมอบหมาย' }); renderGroups(); };
+  $('#s-students').addEventListener('input', () => { renderSupervisors(); autoTexts(); });
+  ['#s-subject', '#s-intro', '#s-pbody'].forEach(id => $(id).addEventListener('input', () => { $(id).dataset.edited = '1'; }));
+  ['#s-event', '#s-place', '#s-start', '#s-end', '#s-purpose'].forEach(id => $(id).addEventListener('input', () => autoTexts()));
+  $('#s-kind').addEventListener('change', () => { S.groups = presetGroups($('#s-kind').value, S.act, studentCtx()); renderGroups(); autoTexts(); });
   ['#f-act_start', '#f-act_end'].forEach(id => $(id).addEventListener('change', actChanged));
   $('#cal-prev').onclick = () => { S.calMonth = new Date(S.calMonth.getFullYear(), S.calMonth.getMonth() - 1, 1); renderCal(); };
   $('#cal-next').onclick = () => { S.calMonth = new Date(S.calMonth.getFullYear(), S.calMonth.getMonth() + 1, 1); renderCal(); };

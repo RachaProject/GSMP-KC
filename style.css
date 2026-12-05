@@ -72,3 +72,7 @@ input,select{font:inherit;font-weight:400;padding:9px 11px;border:1px solid #C9D
 .legend{display:flex;gap:8px;align-items:center;font-size:13px;color:var(--mut)}
 .legend .ev{display:inline-block;width:14px;height:14px;padding:0;margin:0}
 @media (max-width:640px){.cal .day{min-height:64px}.ev{font-size:10px}}
+
+.grp{border:1px solid var(--line);border-radius:12px;padding:10px;margin:10px 0}
+.grp textarea{width:100%;font:inherit;padding:8px;border:1px solid #C9D0CC;border-radius:8px}
+.grp .row{align-items:center}
