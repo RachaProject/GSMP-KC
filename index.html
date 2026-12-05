@@ -6,7 +6,7 @@
 <title>GSMP-KC · ระบบเอกสารห้องเรียนพิเศษวิทย์–คณิต</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=21">
+<link rel="stylesheet" href="style.css?v=22">
 </head>
 <body>
 <header class="top">
@@ -87,6 +87,17 @@
       </div>
     </div>
 
+    <div class="card">
+      <h2>ใบยืมเงิน</h2>
+      <div class="fields">
+        <label class="chk"><input type="checkbox" id="f-loan"> ออกใบยืม (บันทึกขออนุมัติยืมเงิน + สัญญายืม)</label>
+        <label>ผู้ยืม (ครูคนใดก็ได้) <select id="f-borrower"></select></label>
+        <label>ตำแหน่งผู้ยืม <input id="f-borrower_pos" value="ครู"></label>
+        <label>ส่งใช้ภายใน (วัน) <input id="f-due_days" inputmode="numeric"></label>
+      </div>
+      <p class="muted small">รายการในใบยืมดึงจากตารางค่าใช้จ่ายด้านบน ยกเว้นค่าจ้างเหมาบริการรถโดยสาร (จ่ายผ่านการจัดจ้าง ไม่อยู่ในใบยืม)</p>
+    </div>
+
     <div class="card actions">
       <label class="chk"><input type="checkbox" id="f-record" checked> บันทึกลงบัญชีคุมงบ (สถานะ: ขออนุมัติ · กันยอดไว้)</label>
       <button class="btn" id="gen-approval">ออกบันทึกขออนุญาตดำเนินกิจกรรม (.docx)</button>
@@ -163,6 +174,17 @@
         <label>โทรศัพท์ผู้ขอ <input id="t-phone" placeholder="เช่น 095-6623216"></label>
       </div>
       <p class="muted small">ช่องเลือกรถและพนักงานขับรถในแบบ ทป.03 เว้นไว้ให้งานยานพาหนะติ๊กเอง</p>
+    </div>
+
+    <div class="card">
+      <h2>ใบยืมเงิน</h2>
+      <div class="fields">
+        <label class="chk"><input type="checkbox" id="t-loan"> ออกใบยืม (บันทึกขออนุมัติยืมเงิน + สัญญายืม)</label>
+        <label>ผู้ยืม (ครูคนใดก็ได้) <select id="t-borrower"></select></label>
+        <label>ตำแหน่งผู้ยืม <input id="t-borrower_pos" value="ครู"></label>
+        <label>ส่งใช้ภายใน (วัน) <input id="t-due_days" inputmode="numeric"></label>
+      </div>
+      <p class="muted small">รายการในใบยืมดึงจากตารางค่าใช้จ่ายด้านบน ยกเว้นค่าจ้างเหมาบริการรถโดยสาร (จ่ายผ่านการจัดจ้าง ไม่อยู่ในใบยืม)</p>
     </div>
 
     <div class="card actions">
@@ -269,7 +291,7 @@
 
 <script src="lib/pizzip.min.js"></script>
 <script src="lib/docxtemplater.min.js"></script>
-<script src="lib/thai.js?v=21"></script>
-<script src="app.js?v=21"></script>
+<script src="lib/thai.js?v=22"></script>
+<script src="app.js?v=22"></script>
 </body>
 </html>
