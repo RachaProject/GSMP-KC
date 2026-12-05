@@ -6,7 +6,7 @@
 <title>GSMP-KC · ระบบเอกสารห้องเรียนพิเศษวิทย์–คณิต</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=6">
+<link rel="stylesheet" href="style.css?v=7">
 </head>
 <body>
 <header class="top">
@@ -54,6 +54,7 @@
         <label class="wide">วันที่ดำเนินการ (ข้อความในบันทึก) <input id="f-act_date" placeholder="เช่น 28–30 เดือนมกราคม พ.ศ. 2570"></label>
         <label>ปีงบประมาณ <input id="f-budget_year" value="2569"></label>
         <label>รองผู้อำนวยการที่เสนอ <select id="f-vp"></select></label>
+        <label>ใช้ไปแล้ว (บาท) <input id="f-plan_used" inputmode="decimal" placeholder="ระบบเติมจากบัญชีคุม แก้ได้"></label>
       </div>
     </div>
 
@@ -122,7 +123,9 @@
         <label>เบี้ยเลี้ยง (บาท/วัน/คน) <input id="t-a_rate" value="240" inputmode="decimal"></label>
         <label>จำนวนวันเบิกเบี้ยเลี้ยง <input id="t-a_days" inputmode="numeric"></label>
         <label class="wide">ค่าพาหนะ (รายละเอียด) <input id="t-t_desc" placeholder="เช่น ค่าน้ำมันเชื้อเพลิงรถยนต์ราชการ"></label>
-        <label>ค่าพาหนะ (บาท) <input id="t-t_total" inputmode="decimal" value="0"></label>
+        <label>ระยะทางไป-กลับ (กม.) <input id="t-km" inputmode="decimal" value="0"></label>
+        <label>อัตราค่าน้ำมัน (บาท/กม.) <input id="t-km_rate" inputmode="decimal" value="4"></label>
+        <label>ค่าพาหนะ (บาท) <input id="t-t_total" inputmode="decimal" value="0" title="ถ้าใส่ระยะทาง ระบบคิดให้ = กม. × อัตรา"></label>
         <label>ค่าที่พัก: จำนวนคืน <input id="t-h_nights" inputmode="numeric" value="0"></label>
         <label>ค่าที่พัก: บาท/คืน/ห้อง <input id="t-h_rate" inputmode="decimal" value="0"></label>
         <label>ค่าที่พัก: จำนวนห้อง <input id="t-h_rooms" inputmode="numeric" value="0"></label>
@@ -132,8 +135,24 @@
         <label>ทะเบียนรถ / อื่น ๆ <input id="t-plate"></label>
         <label id="t-driver-wrap">พนักงานขับรถ (ได้ชื่อจากงานยานพาหนะ) <input id="t-driver" list="drivers" placeholder="ยังไม่ทราบ เว้นไว้ได้"><datalist id="drivers"></datalist></label>
         <label>เบิกจากกิจกรรม <select id="t-src"></select></label>
+        <label>กิจกรรมที่เบิก: ใช้ไปแล้ว (บาท) <input id="t-src_used" inputmode="decimal" placeholder="ระบบเติมจากบัญชีคุม แก้ได้"></label>
       </div>
       <div id="t-sum" class="note"></div>
+    </div>
+
+    <div class="card" id="t-tp03">
+      <h2>ง. ขอใช้รถยนต์ราชการ (ทป.03 ส่งงานยานพาหนะ)</h2>
+      <div class="fields">
+        <label>นักเรียนที่นั่งรถราชการ (คน) <input id="t-car_students" inputmode="numeric" value="0"></label>
+        <label>อื่น ๆ <input id="t-car_other" placeholder="เช่น พนักงานขับรถ 1 คน"></label>
+        <label>รถตู้ (คัน) <input id="t-van" inputmode="numeric" value="1"></label>
+        <label>หกล้อ (คัน) <input id="t-truck" inputmode="numeric" value="0"></label>
+        <label>รถยนต์อเนกประสงค์ (คัน) <input id="t-suv" inputmode="numeric" value="0"></label>
+        <label>เวลาออกเดินทาง (น.) <input id="t-go_time" placeholder="เช่น 06.00"></label>
+        <label>แบบรับส่ง <select id="t-mode"><option value="stay">ส่งพร้อมรับกลับ</option><option value="both">ไปส่ง - และไปรับ</option><option value="one">ไปส่งเที่ยวเดียว</option></select></label>
+        <label>โทรศัพท์ผู้ขอ <input id="t-phone" placeholder="เช่น 095-6623216"></label>
+      </div>
+      <p class="muted small">ช่องเลือกรถและพนักงานขับรถในแบบ ทป.03 เว้นไว้ให้งานยานพาหนะติ๊กเอง</p>
     </div>
 
     <div class="card actions">
@@ -169,7 +188,7 @@
 
 <script src="lib/pizzip.min.js"></script>
 <script src="lib/docxtemplater.min.js"></script>
-<script src="lib/thai.js?v=6"></script>
-<script src="app.js?v=6"></script>
+<script src="lib/thai.js?v=7"></script>
+<script src="app.js?v=7"></script>
 </body>
 </html>
