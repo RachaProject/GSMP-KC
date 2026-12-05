@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GSMP-KC · ระบบเอกสารห้องเรียนพิเศษวิทย์–คณิต</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+  <div class="brand">
+    <div class="logo" aria-hidden="true">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6"/><path d="M8 13h8M8 17h5"/></svg>
+    </div>
+    <div>
+      <div class="brand-name">ระบบเอกสารห้องเรียนพิเศษวิทย์–คณิต</div>
+      <div class="muted small">โรงเรียนกุดชุมวิทยาคม</div>
+    </div>
+  </div>
+  <div id="conn" class="pill">ยังไม่เชื่อมบัญชีคุมงบ</div>
+</header>
+
+<nav class="tabs" aria-label="เมนูหลัก">
+  <button data-view="acts" class="on">กิจกรรม</button>
+  <button data-view="ledger">บัญชีคุมงบ</button>
+  <button data-view="settings">ตั้งค่า</button>
+</nav>
+
+<main id="app">
+  <!-- กิจกรรม -->
+  <section id="view-acts" class="view">
+    <div class="row wrap gap">
+      <div class="seg" id="seg-level"></div>
+      <div class="seg" id="seg-term"></div>
+      <label class="chk"><input type="checkbox" id="only-test" checked> เฉพาะกิจกรรมทดสอบ</label>
+    </div>
+    <div id="act-list" class="grid"></div>
+  </section>
+
+  <!-- ฟอร์มออกเอกสาร -->
+  <section id="view-form" class="view" hidden>
+    <button class="link" data-back>← กลับไปเลือกกิจกรรม</button>
+    <div id="form-head"></div>
+
+    <div class="card">
+      <h2>ก. ข้อมูลบันทึกข้อความ</h2>
+      <div class="fields">
+        <label>เลขที่หนังสือ <input id="f-doc_no" placeholder="เว้นว่างได้"></label>
+        <label>ลงวันที่ <input id="f-date" type="date"></label>
+        <label>กลุ่มบริหารงาน <input id="f-admin_group" value="วิชาการ"></label>
+        <label>กลุ่มสาระ/งาน <input id="f-unit"></label>
+        <label class="wide">วันที่ดำเนินการ (ข้อความในบันทึก) <input id="f-act_date" placeholder="เช่น 28–30 เดือนมกราคม พ.ศ. 2570"></label>
+        <label>ปีงบประมาณ <input id="f-budget_year" value="2569"></label>
+        <label>รองผู้อำนวยการที่เสนอ <select id="f-vp"></select></label>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>ข. ประมาณการค่าใช้จ่ายแนบท้าย</h2>
+      <div class="scroll">
+        <table class="tbl" id="items">
+          <thead><tr><th>ที่</th><th>รายการ</th><th class="r">จำนวนเงิน (บาท)</th><th>หมายเหตุ</th><th></th></tr></thead>
+          <tbody></tbody>
+          <tfoot><tr><td></td><td class="b">รวมเงิน</td><td class="r b" id="items-total">0</td><td colspan="2" class="muted small" id="items-text"></td></tr></tfoot>
+        </table>
+      </div>
+      <button class="btn ghost" id="add-item">+ เพิ่มรายการ</button>
+      <div id="budget-check" class="note"></div>
+    </div>
+
+    <div class="card">
+      <h2>ค. ผู้ตรวจชุดเบิก</h2>
+      <div class="fields">
+        <label>คนที่ 1 <select id="f-checker1"></select></label>
+        <label>คนที่ 2 <select id="f-checker2"></select></label>
+        <label>คนที่ 3 <select id="f-checker3"></select></label>
+      </div>
+    </div>
+
+    <div class="card actions">
+      <label class="chk"><input type="checkbox" id="f-record" checked> บันทึกลงบัญชีคุมงบ (สถานะ: ขออนุมัติ · กันยอดไว้)</label>
+      <button class="btn" id="gen-approval">ออกบันทึกขออนุญาตดำเนินกิจกรรม (.docx)</button>
+      <div id="gen-msg" class="note"></div>
+    </div>
+  </section>
+
+  <!-- บัญชีคุมงบ -->
+  <section id="view-ledger" class="view" hidden>
+    <div class="row wrap gap between">
+      <h1>ทะเบียนการเบิกจ่าย</h1>
+      <button class="btn ghost" id="reload">โหลดข้อมูลใหม่</button>
+    </div>
+    <div class="scroll card"><table class="tbl" id="pay-table"></table></div>
+  </section>
+
+  <!-- ตั้งค่า -->
+  <section id="view-settings" class="view" hidden>
+    <div class="card">
+      <h2>เชื่อมบัญชีคุมงบ (Google Sheet)</h2>
+      <p class="muted">ใส่ URL ของ Apps Script (ลงท้ายด้วย /exec) และรหัสลับ KEY ที่ตั้งไว้ ข้อมูลนี้เก็บในเบราว์เซอร์เครื่องนี้เท่านั้น ไม่ขึ้น GitHub</p>
+      <div class="fields">
+        <label class="wide">URL ของ Apps Script <input id="s-url" placeholder="https://script.google.com/macros/s/.../exec"></label>
+        <label>รหัสลับ (KEY) <input id="s-key" type="password"></label>
+      </div>
+      <button class="btn" id="s-save">บันทึกและทดสอบ</button>
+      <div id="s-msg" class="note"></div>
+    </div>
+  </section>
+</main>
+
+<script src="lib/pizzip.min.js"></script>
+<script src="lib/docxtemplater.min.js"></script>
+<script src="lib/thai.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
