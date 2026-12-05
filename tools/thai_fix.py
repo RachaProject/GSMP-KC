@@ -3,7 +3,7 @@ import re, sys, zipfile, shutil
 from pythainlp.tokenize import word_tokenize
 from pythainlp.corpus.common import thai_words
 from pythainlp.util import dict_trie
-TERMS = ['กุดชุมวิทยาคม','ห้องเรียนพิเศษ','ผู้อำนวยการ','รองผู้อำนวยการ','งบประมาณ','ปีการศึกษา','ภาคเรียน','นโยบาย','ประมาณการ','ชุดเบิก','เจ้าหน้าที่พัสดุ']
+TERMS = ['กุดชุม','วิทยาคม','ห้องเรียน','พิเศษ','ผู้อำนวยการ','รองผู้อำนวยการ','งบประมาณ','ปีการศึกษา','ภาคเรียน','นโยบาย','ประมาณการ','ชุดเบิก','เจ้าหน้าที่พัสดุ']
 TRIE = dict_trie(set(thai_words()) | set(TERMS))
 MARKS = set(chr(c) for c in [0x0E31, 0x0E33] + list(range(0x0E34, 0x0E3B)) + list(range(0x0E47, 0x0E4F)))
 ZWJ, ZWNJ = '‍', '‌'
@@ -20,7 +20,9 @@ def fix_text(t):
     t = t.replace(ZWJ, '').replace(ZWNJ, '')
     # ช่องว่างไม่ตัดบรรทัดหน้าตัวเลข/ช่องกรอก เช่น "พ.ศ. {year}", "วันที่ {day}"
     t = re.sub(r'(พ\.ศ\.|วันที่|เดือน|จำนวน|ที่|ละ|เป็นเงิน) (?=[\d{])', '\\1\u00a0', t)
-    return re.sub(r'[฀-๿]+', lambda m: wrap(m.group(0)), t)
+    t = re.sub(r'[฀-๿]+', lambda m: wrap(m.group(0)), t)
+    # เส้นจุดยาว: จุดตัดบรรทัดทุก 6 จุด
+    return re.sub(r'\.{12,}', lambda m: ZWNJ.join(re.findall(r'.{1,6}', m.group(0))), t)
 def fix_xml(x):
     # mark runs containing Thai with <w:cs/>
     def run(m):

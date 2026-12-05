@@ -18,18 +18,17 @@ const W3 = c3.reduce((a, b) => a + b);
 const receipt = [
   P([...brk(), r('เอกสารแนบ 2')], { align: R }),
   P(r('แบบใบสำคัญรับเงินค่าใช้จ่ายในการจัดกิจกรรมสำหรับนักเรียน', { bold: true, size: 18 }), { align: C }),
-  P(r('ส่วนราชการ ฝ่าย/งาน/กลุ่มสาระการเรียนรู้ {unit}')),
-  P(r('โครงการ/หลักสูตร/กิจกรรม {project}')),
-  P(r('กิจกรรม{activity}')),
-  P(r('{date_line}')),
-  P(r('จำนวนผู้เข้าร่วมกิจกรรม {st_count} คน')),
-  P(r('ผู้เข้าร่วมกิจกรรมได้รับเงินจากโรงเรียนกุดชุมวิทยาคม สังกัดสำนักงานเขตพื้นที่การศึกษามัธยมศึกษาศรีสะเกษ ยโสธร ปรากฏรายละเอียดดังนี้'), { after: 60 }),
+  // หัวข้อซ้าย ข้อความขวา ตรงกันทุกบรรทัด ข้อความยาวขึ้นบรรทัดใหม่ใต้คอลัมน์ข้อความ
+  ...[['ส่วนราชการ', '{unit}'], ['โครงการ', '{project}'], ['กิจกรรม', '{activity}'], ['วันที่', '{date_only}'], ['จำนวนผู้เข้าร่วม', '{st_count} คน']]
+    .map(([k, v], i) => P([r(k), r('\t:\t'), r(v)], { indent: { left: cm(3.6), hanging: cm(3.6) }, tabs: [{ type: TabStopType.LEFT, position: cm(3.1) }, { type: TabStopType.LEFT, position: cm(3.6) }], before: i === 0 ? 60 : 0 })),
+  P(r('ผู้เข้าร่วมกิจกรรมได้รับเงินจากโรงเรียนกุดชุมวิทยาคม สังกัดสำนักงานเขตพื้นที่การศึกษามัธยมศึกษาศรีสะเกษ ยโสธร ปรากฏรายละเอียดดังนี้'), { align: AlignmentType.THAI_DISTRIBUTE, before: 60, after: 60 }),
   new Table({ width: { size: W3, type: WidthType.DXA }, columnWidths: c3, rows: [
     new TableRow({ tableHeader: true, children: [['ลำดับ', 'ที่'], 'ชื่อ – สกุล', ['ระดับ', 'ชั้น'], ['ค่าอาหาร', '(บาท)'], ['ค่าที่พัก', '(บาท)'], ['ค่าพาหนะ', '(บาท)'], ['รวมเป็น', 'เงิน (บาท)'], 'ลายมือชื่อ', ['วัน เดือน ปี', 'ที่รับเงิน']].map((t, i) => tc(t, c3[i], { size: 14, bold: true })) }),
     new TableRow({ cantSplit: true, height: { value: cm(0.68), rule: HeightRule.ATLEAST }, children: [tc('{#srows}{no}', c3[0]), tc('{name}', c3[1], { align: L }), tc('{cls}', c3[2]), tc('{f}', c3[3], { align: R }), tc('{hh}', c3[4], { align: R }), tc('{tt}', c3[5], { align: R }), tc('{sum}', c3[6], { align: R }), tc('', c3[7]), tc('{/srows}', c3[8])] }),
-    new TableRow({ cantSplit: true, children: [tc('{#slast}รวมเป็นเงินทั้งสิ้น', c3[0] + c3[1] + c3[2], { span: 3, bold: true }), tc('{sf}', c3[3], { align: R, bold: true }), tc('-', c3[4]), tc('-', c3[5]), tc('{stotal}', c3[6], { align: R, bold: true }), tc('({stotal_text}){/slast}', c3[7] + c3[8], { span: 2, size: 13 })] }),
+    new TableRow({ cantSplit: true, children: [tc('{#slast}รวมเป็นเงินทั้งสิ้น', c3[0] + c3[1] + c3[2], { span: 3, bold: true }), tc('{sf}', c3[3], { align: R, bold: true }), tc('-', c3[4]), tc('-', c3[5]), tc('{stotal}', c3[6], { align: R, bold: true }), tc('{/slast}', c3[7] + c3[8], { span: 2 })] }),
   ] }),
   P(r('{#slast}')),
+  P(r('จำนวนเงินทั้งสิ้น (ตัวอักษร) ({stotal_text})'), { before: 80 }),
   sig('(ลงชื่อ)..........................................ผู้จ่ายเงิน', { before: 200 }), sig('({borrower})'), sig('ตำแหน่ง {borrower_pos}'),
   P(r('{/slast}')),
 ];

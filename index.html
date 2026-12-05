@@ -6,7 +6,7 @@
 <title>GSMP-KC · ระบบเอกสารห้องเรียนพิเศษวิทย์–คณิต</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=28">
+<link rel="stylesheet" href="style.css?v=30">
 </head>
 <body>
 <header class="top">
@@ -81,6 +81,27 @@
         <label>วันสิ้นสุด <input id="s-end" type="date"></label>
         <label class="wide">วัตถุประสงค์ (ประโยคสั้น ใช้ในคำสั่งและหนังสือผู้ปกครอง) <input id="s-purpose" placeholder="เช่น เพื่อให้นักเรียนได้บูรณาการการเรียนรู้และนำเอาเรื่องราวทางสาขาต่าง ๆ ของนิติวิทยาศาสตร์มาสะท้อนผ่านกิจกรรม"></label>
       </div>
+    </div>
+
+    <div class="card" data-modes="contest school camp">
+      <h2>เลขที่หนังสือ/คำสั่ง</h2>
+      <p class="muted small">ถ้ายังไม่มีเลข เอกสารจะเว้นจุดไว้ให้เขียนเองภายหลัง</p>
+      <div class="q" data-q="ord"><div class="q-head">คำสั่งแต่งตั้ง/ดูแลนักเรียน ได้เลขคำสั่งแล้วหรือยัง?</div>
+        <div class="seg q-seg"><button data-v="yes">มีแล้ว</button><button data-v="no" class="on" aria-pressed="true">ยังไม่มี</button></div>
+        <div class="fields q-fields" hidden>
+  <label>เลขที่คำสั่ง <input id="s-order_no" placeholder="เช่น 512/2569"></label>
+        </div></div>
+      <div class="q" data-q="let"><div class="q-head">หนังสือขออนุญาตผู้ปกครอง ได้เลขหนังสือแล้วหรือยัง?</div>
+        <div class="seg q-seg"><button data-v="yes">มีแล้ว</button><button data-v="no" class="on" aria-pressed="true">ยังไม่มี</button></div>
+        <div class="fields q-fields" hidden>
+  <label>ที่ ศธ 04336.74/ <input id="s-letter_no" placeholder="เช่น ว716"></label>
+        </div></div>
+      <div class="q" data-q="trv" data-modes="contest camp"><div class="q-head">คำสั่งไปราชการ (งานบุคคลออกให้) ได้เลขแล้วหรือยัง?</div>
+        <div class="seg q-seg"><button data-v="yes">มีแล้ว</button><button data-v="no" class="on" aria-pressed="true">ยังไม่มี</button></div>
+        <div class="fields q-fields" hidden>
+  <label>คำสั่งไปราชการที่ <input id="t-order_no" placeholder="เช่น 409/2569"></label>
+  <label>คำสั่งลงวันที่ <input id="t-order_date" placeholder="เช่น 29 เดือนตุลาคม พ.ศ. 2569"></label>
+        </div></div>
     </div>
 
     <h2 class="part">ขอใช้โครงการ</h2>
@@ -227,7 +248,6 @@
       <h2>ค. คำสั่งแต่งตั้ง (เลขที่คำสั่งเขียนเองภายหลังได้)</h2>
       <div class="fields">
         <label>ลงวันที่ (สั่ง ณ วันที่) <input id="s-order_date" type="date"></label>
-        <label>เลขที่คำสั่ง <input id="s-order_no" placeholder="เว้นว่างได้"></label>
         <label class="wide">เรื่อง <input id="s-subject"></label>
         <label class="wide">ย่อหน้าแรก (ระบบเขียนให้ แก้ได้) <textarea id="s-intro" rows="4" style="font:inherit;padding:10px;border:1px solid #C9D0CC;border-radius:8px"></textarea></label>
         <label class="chk"><input type="checkbox" id="s-attach" checked> แนบบัญชีรายชื่อนักเรียนท้ายคำสั่ง</label>
@@ -240,7 +260,6 @@
       <h2>หนังสือขออนุญาตผู้ปกครอง (แผ่นเดียว ใช้ได้ทุกคน)</h2>
       <label class="chk" id="s-need-parent-wrap"><input type="checkbox" id="s-need-parent"> ต้องขออนุญาตผู้ปกครอง (จัดวันหยุด / ค้างคืน / เลยเวลาราชการ)</label>
       <div class="fields">
-        <label>ที่ ศธ 04336.74/ <input id="s-letter_no" placeholder="เช่น ว716 (เว้นว่างได้)"></label>
         <label>ลงวันที่ <input id="s-letter_date" type="date"></label>
         <label class="wide">เนื้อความ (ระบบเขียนให้ แก้ได้) <textarea id="s-pbody" rows="4" style="font:inherit;padding:10px;border:1px solid #C9D0CC;border-radius:8px"></textarea></label>
         <label class="wide">ครูผู้รับผิดชอบโครงการ (ชื่อ และเบอร์โทร) <input id="s-contacts" placeholder="เช่น นายรชา องอาจ 095-6623216, นายสมศักดิ์ น้ำทอง 083-4093841"></label>
@@ -280,35 +299,22 @@
     </div>
 
     <h2 class="part">หลังจบงาน</h2>
-    <div class="card">
-      <h2>ส่งใช้เงินยืม</h2>
-      <div class="fields">
-        <label>สัญญายืมเลขที่ <input id="r-loan_no" placeholder="เว้นว่างได้"></label>
-        <label>สัญญายืมลงวันที่ <input id="r-loan_date" placeholder="เว้นว่างได้"></label>
-        <label>ใบสำคัญรับเงิน (บาท) <input id="r-1" inputmode="decimal"></label>
-        <label>ใบเสร็จรับเงิน (บาท) <input id="r-2" inputmode="decimal"></label>
-        <label>บิลเงินสด (บาท) <input id="r-3" inputmode="decimal"></label>
-        <label>ใบเบิกค่าใช้จ่ายเดินทางไปราชการ (บาท) <input id="r-4" inputmode="decimal"></label>
-        <label>เงินสดคืน (บาท) <input id="r-5" inputmode="decimal"></label>
-      </div>
-      <button class="btn ghost" id="gen-repay">ออกบันทึกส่งใช้เงินยืม (.docx)</button>
-      <div id="repay-msg" class="note"></div>
-    </div>
     <div data-modes="contest camp" class="card">
-      <h2>รายงานการเดินทางไปราชการ (ทำหลังกลับ · แบบ 8708)</h2>
+      <h2>รายงานการเดินทางไปราชการ (แบบ 8708)</h2>
       <div class="fields">
-        <label>คำสั่งไปราชการที่ (จากงานบุคคล) <input id="t-order_no" placeholder="เช่น 409/2569"></label>
-        <label>คำสั่งลงวันที่ <input id="t-order_date" placeholder="เช่น 29 เดือนตุลาคม พ.ศ. 2569"></label>
         <label>วิทยฐานะผู้ขอ <input id="t-rank" placeholder="เช่น ครูชำนาญการพิเศษ"></label>
         <label>ออกเดินทางเวลา (น.) <input id="t-leave_time" placeholder="เช่น 05.30"></label>
         <label>กลับถึงเวลา (น.) <input id="t-back_time" placeholder="เช่น 20.00"></label>
         <label>ออก/กลับจาก <select id="t-from"><option value="office">สำนักงาน</option><option value="home">บ้านพัก</option></select></label>
-        <label>สัญญายืมเลขที่ <input id="t-loan_no" placeholder="เว้นว่างได้"></label>
-        <label>สัญญายืมลงวันที่ <input id="t-loan_date" placeholder="เว้นว่างได้"></label>
       </div>
-      <p class="muted small">ได้ ส่วนที่ 1 ใบเบิก + ส่วนที่ 2 หลักฐานการจ่าย (20 คน/หน้า) · ถ้าค่าอาหารนักเรียนเป็นแบบแจกเงินสด จะมีใบสำคัญรับเงินนักเรียน (เอกสารแนบ 2) ต่อท้าย ถ้าไม่มี รายงานเฉพาะครู</p>
-      <button class="btn ghost" id="gen-report">ออกรายงานไปราชการ (.docx)</button>
-      <div id="report-msg" class="note"></div>
+      <p class="muted small">เลขคำสั่งไปราชการกรอกในส่วน "เลขที่หนังสือ/คำสั่ง" ด้านบน · ถ้าเบี้ยเลี้ยงนักเรียนแจกเป็นเงินสด จะมีใบสำคัญรับเงินนักเรียน (เอกสารแนบ 2) ต่อท้ายใบขวาง · ใช้แบบลงทะเบียนที่นักเรียนเซ็นแล้วแทนใบลงเวลา</p>
+    </div>
+    <div class="card">
+      <h2>ส่งใช้เงินยืม</h2>
+      <p class="muted small">ยอดหลักฐานแต่ละช่อง ระบบประมาณจากรายการในใบยืม แก้ได้ตามหลักฐานจริง</p>
+      <div id="repay-loans"></div>
+      <button class="btn" id="gen-after">ออกเอกสารหลังจบงาน (ไฟล์เดียว เรียงตามลำดับยื่น)</button>
+      <div id="after-msg" class="note"></div>
     </div>
   </section>
 
@@ -391,11 +397,11 @@
   </section>
 </main>
 
-<script src="config.js?v=28"></script>
+<script src="config.js?v=30"></script>
 <script src="lib/pizzip.min.js"></script>
 <script src="lib/docxtemplater.min.js"></script>
-<script src="lib/thai.js?v=28"></script>
-<script src="lib/merge.js?v=28"></script>
-<script src="app.js?v=28"></script>
+<script src="lib/thai.js?v=30"></script>
+<script src="lib/merge.js?v=30"></script>
+<script src="app.js?v=30"></script>
 </body>
 </html>

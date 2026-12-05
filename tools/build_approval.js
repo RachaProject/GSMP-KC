@@ -20,7 +20,7 @@ const page1 = [
   P([garuda, r('\t'), r('บันทึกข้อความ', { size: 29, bold: true })], { tabs: [{ type: TabStopType.CENTER, position: W / 2 }] }),
   P([r('ส่วนราชการ', { size: 18, bold: true }), r('  กลุ่มบริหารงาน{admin_group} กลุ่มสาระ/งาน{unit}')]),
   P([r('ที่', { size: 18, bold: true }), r('  {doc_no}/{doc_year}'), r('\t'), r('วันที่', { size: 18, bold: true }), r(' {day} เดือน{month} พ.ศ. {year}')], { tabs: [{ type: TabStopType.LEFT, position: cm(5.5) }] }),
-  P([r('เรื่อง', { size: 18, bold: true }), r('  ขออนุญาตดำเนินกิจกรรม/โครงการห้องเรียนพิเศษ{program} โครงการ{project}')]),
+  P([r('เรื่อง', { size: 18, bold: true }), r('  ขออนุญาตดำเนินกิจกรรม{activity}{subject_extra} ห้องเรียนพิเศษ{program}')]),
   P([r('เรียน', { size: 18, bold: true }), r('  ผู้อำนวยการโรงเรียนกุดชุมวิทยาคม')], { before: 120 }),
   body(r('ตามที่กลุ่มบริหาร/กลุ่มสาระฯ/งาน {unit} ได้รับอนุมัติให้ดำเนินโครงการ{project} กิจกรรม{activity} ประจำปีงบประมาณ {budget_year} โดยจะดำเนินการในวันที่ {act_date} ภาคเรียนที่ {term} ปีการศึกษา {academic_year} นั้น'), { indent: { firstLine: cm(2.5) }, before: 120 }),
   body(r('กลุ่มบริหาร/กลุ่มสาระฯ/งาน {unit} ขออนุญาตดำเนินโครงการ{project} กิจกรรม{activity} และขออนุมัติใช้งบประมาณ ตามโครงการและแผนงานที่ได้รับจัดสรร เป็นจำนวนเงิน {amount} บาท ดังรายละเอียดตามโครงการและค่าใช้จ่ายที่แนบ'), { indent: { firstLine: cm(2.5) } }),

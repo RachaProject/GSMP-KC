@@ -301,7 +301,7 @@ function approvalData(a, items, o) {
   return {
     admin_group: o.admin_group || 'วิชาการ', unit: o.unit || 'ห้องเรียนพิเศษวิทยาศาสตร์ คณิตศาสตร์ ' + lv,
     doc_no: o.doc_no || '........', doc_year: d.year, day: d.day, month: d.month, year: d.year,
-    program: 'วิทยาศาสตร์ คณิตศาสตร์ ' + lv, project: PROJECT(lv), activity: a[H.name],
+    program: 'วิทยาศาสตร์ คณิตศาสตร์ ' + lv, project: PROJECT(lv), activity: a[H.name], subject_extra: o.subjectExtra || '',
     budget_year: o.budget_year || '2569', act_date: o.act_date || '..............................',
     term: o.term || String(a[H.term]), academic_year: o.acadYear || String(a[H.year]), amount: Thai.money(t),
     owner_name: a[H.owner], vp_name: signer(o.vpRole), vp_group: o.vpRole.replace('รองผู้อำนวยการกลุ่มบริหาร', ''),
@@ -370,8 +370,8 @@ function download(blob, name) {
 
 
 // ---------- รายงานการเดินทางไปราชการ (แบบ 8708 + ใบสำคัญรับเงินนักเรียน) ----------
-async function genReport() {
-  const a = S.act, msg = $('#report-msg'), x = travelNums(), people = S.people.filter(p => p.name), req = $('#t-req').value;
+async function reportBlobs() {
+  const a = S.act, x = travelNums(), people = S.people.filter(p => p.name), req = $('#t-req').value;
   const V = '✓', B0 = ' ', car = $('#t-car').value, m = v => v ? Thai.money(v) : '-';
   const d = Thai.thDate(new Date());
   const borrower = $('#t-borrower').value || req;
@@ -389,17 +389,19 @@ async function genReport() {
   const total = x.aTotal + x.hTotal + x.tTotal + other;
   const chunk = (arr, n) => arr.length ? Array.from({ length: Math.ceil(arr.length / n) }, (_, i) => arr.slice(i * n, i * n + n)) : [[]];
   const pages = chunk(rows, 20).map((rs, i, all) => {
-    const pad = rs.slice(); while (pad.length < 12) pad.push({ no: '', name: '', position: '', a: '', h: '', t: '', o: '', sum: '', note: '' });
-    return { brk: i > 0, last: i === all.length - 1, rows: pad, ta: m(x.aTotal), th: m(x.hTotal), tt: m(x.tTotal), to: m(other), total: Thai.money(total) };
+    return { brk: i > 0, last: i === all.length - 1, rows: rs, ta: m(x.aTotal), th: m(x.hTotal), tt: m(x.tTotal), to: m(other), total: Thai.money(total) };
   });
   const others = people.filter(p => p.name !== req);
   const s0 = $('#t-start').value, e0 = $('#t-end').value || s0;
+  // สัญญายืมที่ใช้ในรายงาน: ใบยืมที่มีค่าใช้จ่ายไปราชการ (ปกติคือใบยืมแหล่งเงินไปราชการ)
+  const TL = (S.loans || {}).t || (S.loans || {}).f;
   const common = {
-    loan_no: $('#t-loan_no').value || '....................', loan_date: $('#t-loan_date').value || '....................',
-    borrower, borrower_pos: $('#t-borrower_pos').value || 'ครู', loan_total: '....................',
+    loan_no: (TL && rpVal(TL.pre, 'no')) || '....................', loan_date: (TL && rpVal(TL.pre, 'date')) || '....................',
+    borrower, borrower_pos: $('#t-borrower_pos').value || 'ครู', loan_total: TL ? Thai.money(TL.total) : '....................',
     day: d.day, month: d.month, year: d.year, req_name: req, req_pos: $('#t-req_pos').value,
     project: PROJECT(a[H.level]), activity: a[H.name], unit: 'ห้องเรียนพิเศษวิทยาศาสตร์ คณิตศาสตร์ ' + a[H.level],
     date_line: s0 === e0 ? `วันที่ ${oneDate(s0)}` : `วันที่ ${oneDate(s0)} ถึงวันที่ ${oneDate(e0)}`,
+    date_only: s0 === e0 ? oneDate(s0) : `${oneDate(s0)} ถึงวันที่ ${oneDate(e0)}`,
   };
   const data = { ...common,
     order_no: $('#t-order_no').value || '....................', order_date: $('#t-order_date').value || '..............................', req_rank: $('#t-rank').value || '-',
@@ -414,24 +416,18 @@ async function genReport() {
     sig_finance: signer('เจ้าหน้าที่การเงิน'), sig_vp_budget: signer('รองผู้อำนวยการกลุ่มบริหารงบประมาณ'), sig_director: signer('ผู้อำนวยการ'), director_title: 'ผู้อำนวยการโรงเรียนกุดชุมวิทยาคม', remark: '',
     pages,
   };
-  try {
-    const blobs = [await fillDocx('templates/report.docx', data)];
-    let note = 'เฉพาะครู';
-    if (cash) {
-      // เอกสารแนบ 2 (ใบสำคัญรับเงินนักเรียน) + ใบลงเวลา แนบท้ายใบขวาง
-      const stl = parseStudents($('#t-stlist').value);
-      const st = stl.length ? stl : Array.from({ length: x.students }, () => ({ name: '', cls: '' }));
-      const list = st.map((s1, i) => ({ no: String(i + 1), name: s1.name, cls: s1.cls ? 'ม.' + s1.cls : '' }));
-      const rpages = chunk(list.map(r1 => ({ ...r1, f: Thai.money(x.fRate), hh: '-', tt: '-', sum: Thai.money(x.fRate) })), 25)
-        .map((rs, i, all) => ({ brk: i > 0, slast: i === all.length - 1, srows: rs, sf: Thai.money(x.fTotal), stotal: Thai.money(x.fTotal), stotal_text: Thai.bahtText(x.fTotal) }));
-      const apages = chunk(list, 25).map((rs, i, all) => ({ brk: true, alast: i === all.length - 1, arows: rs }));
-      blobs.push(await fillDocx('templates/report_st.docx', { ...common, st_count: String(st.length), rpages, apages, supervisor: borrower, owner: a[H.owner] }));
-      note = `มีใบสำคัญรับเงินนักเรียน ${st.length} คน + ใบลงเวลา`;
-    }
-    const out = blobs.length > 1 ? await mergeDocx(blobs) : blobs[0];
-    download(out, safeName(`รายงานไปราชการ${cash ? '-มีนักเรียน' : '-เฉพาะครู'}-${a[H.code]}-${s0}.docx`));
-    msg.className = 'note ok'; msg.textContent = `ดาวน์โหลดรายงานแล้ว (${note})`;
-  } catch (e) { msg.className = 'note warn'; msg.textContent = 'ออกรายงานไม่สำเร็จ: ' + e.message; }
+  const blobs = [await fillDocx('templates/report.docx', data)], notes = ['รายงานไปราชการ (แบบ 8708 ส่วนที่ 1–2)'];
+  if (cash) {
+    // เอกสารแนบ 2 ใบสำคัญรับเงินนักเรียน แนบท้ายใบขวาง (ไม่ออกใบลงเวลา เพราะใช้แบบลงทะเบียนที่นักเรียนเซ็นแล้วแทน)
+    const stl = parseStudents($('#t-stlist').value);
+    const st = stl.length ? stl : Array.from({ length: x.students }, () => ({ name: '', cls: '' }));
+    const list = st.map((s1, i) => ({ no: String(i + 1), name: s1.name, cls: s1.cls ? 'ม.' + s1.cls : '' }));
+    const rpages = chunk(list.map(r1 => ({ ...r1, f: Thai.money(x.fRate), hh: '-', tt: '-', sum: Thai.money(x.fRate) })), 25)
+      .map((rs, i, all) => ({ brk: i > 0, slast: i === all.length - 1, srows: rs, sf: Thai.money(x.fTotal), stotal: Thai.money(x.fTotal), stotal_text: Thai.bahtText(x.fTotal) }));
+    blobs.push(await fillDocx('templates/report_st.docx', { ...common, st_count: String(st.length), rpages, apages: [], supervisor: borrower, owner: a[H.owner] }));
+    notes.push(`เอกสารแนบ 2 ใบสำคัญรับเงินนักเรียน ${st.length} คน`);
+  }
+  return { blobs, notes };
 }
 
 // ---------- ใบยืม (บันทึกขออนุมัติยืมเงิน + สัญญายืม) ----------
@@ -442,6 +438,18 @@ function initLoan(pre, a, days) {
   $(`#${pre}-borrower`).innerHTML = (S.data.teachers || []).map(x => x['ชื่อ-สกุล']).map(n => `<option ${n === a[H.owner] ? 'selected' : ''}>${esc(n)}</option>`).join('');
   $(`#${pre}-due_days`).value = String(days);
 }
+// อ้างคำสั่งในใบยืม: แข่งขัน/ค่าย = คำสั่งไปราชการ (งานบุคคล) · ในโรงเรียน = คำสั่งแต่งตั้ง/ดูแลนักเรียน · ไม่มีเลข = เว้นจุด
+function orderRef() {
+  const y = Thai.thDate(new Date()).year;
+  if (S.mode === 'contest' || S.mode === 'camp') {
+    const no = $('#t-order_no').value.trim(), dt = $('#t-order_date').value.trim();
+    return ` ตามคำสั่งโรงเรียนกุดชุมวิทยาคม ที่ ${no || '........../' + y} ลงวันที่ ${dt || '..............................'}`;
+  }
+  const no = $('#s-order_no').value.trim();
+  if (!no) return ` ตามคำสั่งโรงเรียนกุดชุมวิทยาคม ที่ ........../${y} ลงวันที่ ..............................`;
+  const od = Thai.thDate($('#s-order_date').value || new Date());
+  return ` ตามคำสั่งโรงเรียนกุดชุมวิทยาคม ที่ ${no} ลงวันที่ ${od.day} เดือน${od.month} พ.ศ. ${od.year}`;
+}
 async function genLoan(pre, a, items, o) {
   const list = items.filter(it => !NOT_IN_LOAN.test(it.name) && amountOf(it) > 0);
   if (!list.length) return null;
@@ -450,6 +458,7 @@ async function genLoan(pre, a, items, o) {
   const rows = list.map((it, i) => { const v = amountOf(it); return { no: `${i + 1}. `, name: it.name, baht: Thai.money(Math.floor(v)), st: String(Math.round((v % 1) * 100)).padStart(2, '0') }; });
   while (rows.length < 6) rows.push({ no: '', name: '', baht: '', st: '' });
   const data = {
+    order_ref: orderRef(),
     unit: 'กลุ่มบริหารวิชาการ งานห้องเรียนพิเศษวิทยาศาสตร์ คณิตศาสตร์ ' + a[H.level], doc_no: '......../' + d.year, day: d.day, month: d.month, year: d.year,
     purpose_short: 'เพื่อ' + o.purposeShort, purpose: o.purpose, academic_year: o.acad || String(a[H.year]), project: PROJECT(a[H.level]), activity: a[H.name],
     when: o.when || '', place: o.place || '..............................',
@@ -459,6 +468,7 @@ async function genLoan(pre, a, items, o) {
     items: rows,
   };
   download(await fillDocx('templates/loan.docx', data), safeName(`ใบยืม-${a[H.code]}-${o.tag}.docx`));
+  (S.loans = S.loans || {})[pre] = { pre, act: a, items: list, total: t, borrower: data.borrower, pos: data.borrower_pos };
   return t;
 }
 
@@ -631,7 +641,7 @@ async function genTravel(opt = {}) {
   if (opt.teacherOnly) for (let i = items.length - 1; i >= 0; i--) if (/นักเรียน|ลงทะเบียน|อาหาร/.test(items[i].name)) items.splice(i, 1);
   S.travelItems = items.slice();
   const apData = src && items.length && !opt.skipSrcApproval ? approvalData(src, items, {
-    date: $('#t-date').value, vpRole: 'รองผู้อำนวยการกลุ่มบริหารวิชาการ', used: $('#t-src_used').value,
+    date: $('#t-date').value, vpRole: 'รองผู้อำนวยการกลุ่มบริหารวิชาการ', used: $('#t-src_used').value, subjectExtra: ' (ค่าใช้จ่ายไปราชการ)',
     term: termOf($('#t-start').value).term, acadYear: termOf($('#t-start').value).year,
     act_date: rangeText($('#t-start').value, $('#t-end').value),
   }) : null;
@@ -894,7 +904,7 @@ async function genTp01() {
   const ds = s0 ? Thai.thDate(s0) : null, de = e0 ? Thai.thDate(e0) : null, d = Thai.thDate(new Date());
   const V = '✓', B0 = ' ', data = { doc_no: '....................', day: d.day, month: d.month, year: d.year,
     req_name: a[H.owner], req_pos: 'ครู', unit: 'ห้องเรียนพิเศษวิทยาศาสตร์ คณิตศาสตร์ ' + a[H.level],
-    v_other: v === 'other' ? V : B0, other_place: v === 'other' ? $('#p-other').value : '..........................................',
+    v_other: v === 'other' ? V : B0, other_place: v === 'other' ? $('#p-other').value : '..............................',
     s_day: ds ? ds.day : '........', s_month: ds ? ds.month : '................', s_year: ds ? ds.year : '........', e_day: de ? de.day : '........', e_month: de ? de.month : '................', e_year: de ? de.year : '........',
     s_time: $('#p-stime').value || '..........', e_time: $('#p-etime').value || '..........', days: s0 ? String(Math.round((new Date(e0) - new Date(s0)) / 864e5) + 1) : '.....',
     purpose: `จัดกิจกรรม${$('#c-event').value || a[H.name]}`, participants: $('#p-people').value || String(parseStudents($('#s-students').value).length || '..........'),
@@ -925,24 +935,59 @@ async function genFood() {
     sig_head: signer(a[H.level] === 'ม.ต้น' ? 'หัวหน้าห้องเรียนพิเศษ ม.ต้น' : 'หัวหน้าห้องเรียนพิเศษ ม.ปลาย') || a[H.owner], sig_vp: signer('รองผู้อำนวยการกลุ่มบริหารวิชาการ'),
   }), safeName(`จ้างทำอาหาร-${a[H.code]}-${s0}.docx`));
 }
-async function genRepay() {
-  const a = S.act, msg = $('#repay-msg');
-  const travel = S.mode !== 'school' && $('#t-loan').checked && !$('#f-loan').checked;
-  const borrower = travel ? $('#t-borrower').value : $('#f-borrower').value, pos = travel ? $('#t-borrower_pos').value : $('#f-borrower_pos').value;
-  const loanItems = [...S.items, ...(S.travelItems || [])].filter(it => !NOT_IN_LOAN.test(it.name) && amountOf(it) > 0);
-  const lt = loanItems.reduce((z, it) => z + amountOf(it), 0);
-  const v = id => n(id), parts = ['#r-1', '#r-2', '#r-3', '#r-4', '#r-5'].map(v), rt = parts.reduce((z, x) => z + x, 0);
-  const d = Thai.thDate(new Date());
+// ---------- หลังจบงาน: ส่งใช้เงินยืม (ใบยืมละ 1 บันทึก) + รายงานไปราชการ + เอกสารแนบ 2 รวมไฟล์เดียว ----------
+const RP = ['ใบสำคัญรับเงิน', 'ใบเสร็จรับเงิน', 'บิลเงินสด', 'ใบเบิกค่าใช้จ่ายในการเดินทางไปราชการ', 'เงินสดคืน'];
+// ประมาณยอดหลักฐานจากรายการในใบยืม (แก้ได้): นักเรียนเงินสด/วิทยากร = ใบสำคัญ · ไปราชการ = ใบเบิกเดินทาง · อื่น ๆ = ใบเสร็จ
+function repayGuess(items) {
+  const v = [0, 0, 0, 0, 0];
+  items.forEach(it => { const n0 = it.name, x = amountOf(it); v[/เบี้ยเลี้ยงนักเรียน|วิทยากร/.test(n0) ? 0 : /เบี้ยเลี้ยงครู|ที่พัก|น้ำมัน|พาหนะ/.test(n0) ? 3 : 1] += x; });
+  return v;
+}
+function renderRepay() {
+  const box = $('#repay-loans'); if (!box) return;
+  const loans = Object.values(S.loans || {});
+  if (!loans.length) { box.innerHTML = '<p class="muted small">ยังไม่มีใบยืมในรอบนี้ ถ้าเลือกยืมเงินไว้ ระบบจะคำนวณใบยืมให้ตอนกดออกเอกสารหลังจบงาน</p>'; return; }
+  box.innerHTML = loans.map(L => { const g = repayGuess(L.items); return `<div class="rp" data-pre="${L.pre}">
+    <h3>ใบยืม ${esc(L.act[H.code])} · ${esc(L.borrower)} · ${Thai.money(L.total)} บาท</h3>
+    <div class="fields">
+      <label>สัญญายืมเลขที่ <input data-k="no" placeholder="เว้นว่างได้"></label>
+      <label>สัญญายืมลงวันที่ <input data-k="date" placeholder="เว้นว่างได้"></label>
+      ${RP.map((t, k) => `<label>${t} (บาท) <input data-k="r${k}" inputmode="decimal" value="${g[k] ? g[k] : ''}"></label>`).join('')}
+    </div></div>`; }).join('');
+}
+const rpVal = (pre, k) => { const el = $(`.rp[data-pre="${pre}"] [data-k="${k}"]`); return el ? el.value.trim() : ''; };
+async function repayBlob(L) {
+  const a = L.act, parts = [0, 1, 2, 3, 4].map(k => num(rpVal(L.pre, 'r' + k))), rt = parts.reduce((z, x) => z + x, 0);
+  const d = Thai.thDate(new Date()), dots = '..........';
+  return { blob: await fillDocx('templates/repay.docx', {
+    doc_no: '....................', day: d.day, month: d.month, year: d.year, borrower: L.borrower || a[H.owner], borrower_pos: L.pos || 'ครู',
+    loan_no: rpVal(L.pre, 'no') || '....................', loan_date: rpVal(L.pre, 'date') || '....................',
+    project: PROJECT(a[H.level]), activity: a[H.name], loan_total: Thai.money(L.total), loan_text: Thai.bahtText(L.total),
+    r1: parts[0] ? Thai.money(parts[0]) : dots, r2: parts[1] ? Thai.money(parts[1]) : dots, r3: parts[2] ? Thai.money(parts[2]) : dots, r4: parts[3] ? Thai.money(parts[3]) : dots, r5: parts[4] ? Thai.money(parts[4]) : dots,
+    r_total: rt ? Thai.money(rt) : dots, r_text: rt ? Thai.bahtText(rt) : '..............................',
+    sig_finance: signer('เจ้าหน้าที่การเงิน'), sig_budget_head: signer('หัวหน้ากลุ่มบริหารงบประมาณ'), sig_vp_budget: signer('รองผู้อำนวยการกลุ่มบริหารงบประมาณ'), sig_director: signer('ผู้อำนวยการ'), director_title: 'ผู้อำนวยการโรงเรียนกุดชุมวิทยาคม',
+  }), warn: rt && Math.abs(rt - L.total) > 0.009 ? `ใบยืม ${a[H.code]}: ยอดส่งใช้ ${Thai.money(rt)} ไม่เท่ายอดยืม ${Thai.money(L.total)} บาท` : '' };
+}
+async function genAfter() {
+  const a = S.act, msg = $('#after-msg'), travel = S.mode === 'contest' || S.mode === 'camp';
+  msg.className = 'note'; msg.textContent = 'กำลังออกเอกสารหลังจบงาน...';
   try {
-    download(await fillDocx('templates/repay.docx', {
-      doc_no: '....................', day: d.day, month: d.month, year: d.year, borrower: borrower || a[H.owner], borrower_pos: pos || 'ครู',
-      loan_no: $('#r-loan_no').value || '....................', loan_date: $('#r-loan_date').value || '....................',
-      project: PROJECT(a[H.level]), activity: a[H.name], loan_total: lt ? Thai.money(lt) : '..........', loan_text: lt ? Thai.bahtText(lt) : '..............................',
-      r1: parts[0] ? Thai.money(parts[0]) : '-', r2: parts[1] ? Thai.money(parts[1]) : '-', r3: parts[2] ? Thai.money(parts[2]) : '-', r4: parts[3] ? Thai.money(parts[3]) : '-', r5: parts[4] ? Thai.money(parts[4]) : '-',
-      r_total: rt ? Thai.money(rt) : '..........', r_text: rt ? Thai.bahtText(rt) : '..............................',
-      sig_finance: signer('เจ้าหน้าที่การเงิน'), sig_budget_head: signer('หัวหน้ากลุ่มบริหารงบประมาณ'), sig_vp_budget: signer('รองผู้อำนวยการกลุ่มบริหารงบประมาณ'), sig_director: signer('ผู้อำนวยการ'), director_title: 'ผู้อำนวยการโรงเรียนกุดชุมวิทยาคม',
-    }), safeName(`ส่งใช้เงินยืม-${a[H.code]}-${$('#c-start').value}.docx`));
-    msg.className = 'note ok'; msg.textContent = 'ดาวน์โหลดบันทึกส่งใช้เงินยืมแล้ว' + (lt && rt && Math.abs(lt - rt) > 0.009 ? ` · ยอดส่งใช้ ${Thai.money(rt)} ไม่เท่ายอดยืม ${Thai.money(lt)} บาท` : '');
+    if (!S.loans || !Object.keys(S.loans).length) {
+      // ยังไม่ได้ออกชุดเอกสารในรอบนี้: คำนวณใบยืมแบบไม่ดาวน์โหลดและไม่บันทึกบัญชี
+      S.dryRun = true; try { await genSet(); } finally { S.dryRun = false; }
+    }
+    const blobs = [], notes = [], warns = [];
+    for (const pre of ['f', 't']) { const L = (S.loans || {})[pre]; if (!L) continue; const x = await repayBlob(L); blobs.push(x.blob); notes.push('ส่งใช้เงินยืม ' + L.act[H.code]); if (x.warn) warns.push(x.warn); }
+    if (travel) {
+      const rp = await reportBlobs();
+      blobs.push(...rp.blobs); notes.push(...rp.notes);
+      if (!$('#t-order_no').value.trim()) warns.push('ยังไม่ได้กรอกเลขคำสั่งไปราชการ (ในส่วน "เลขที่หนังสือ/คำสั่ง") รายงานเว้นจุดไว้');
+    }
+    if (!blobs.length) throw new Error('ไม่มีใบยืมและไม่ใช่งานไปราชการ จึงไม่มีเอกสารหลังจบงาน');
+    const out = blobs.length > 1 ? await mergeDocx(blobs) : blobs[0];
+    download(out, safeName(`หลังจบงาน-${a[H.code]}-${$('#c-start').value || 'ไม่ระบุวัน'}.docx`));
+    msg.className = warns.length ? 'note warn' : 'note ok';
+    msg.textContent = `ดาวน์โหลดไฟล์เดียว: ${notes.map((t, i) => `${i + 1}) ${t}`).join(' · ')}` + (warns.length ? ' · ⚠ ' + warns.join(' · ') : '');
   } catch (e) { msg.className = 'note warn'; msg.textContent = 'ออกเอกสารไม่สำเร็จ: ' + e.message; }
 }
 
@@ -956,6 +1001,14 @@ function guessMode(a) {
   const t = a[H.name] + ' ' + (a[H.note] || '');
   return /แข่ง|เลิศ|ศักยภาพ/.test(t) ? 'contest' : /ค่าย|ค้างคืน|ทัศนศึกษา|จ\.|จังหวัด/.test(t) && !/ในโรงเรียน/.test(t) ? 'camp' : 'school';
 }
+// คำถาม "มีเลขหนังสือ/คำสั่งแล้วหรือยัง" — ยังไม่มี = ล้างค่าและเว้นจุดในเอกสาร
+function setQ(q, yes) {
+  const box = $(`.q[data-q="${q}"]`); if (!box) return;
+  $$('.q-seg button', box).forEach(b => { const on = (b.dataset.v === 'yes') === yes; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
+  $('.q-fields', box).hidden = !yes;
+  if (!yes) $$('input', box).forEach(i => { i.value = ''; });
+}
+function parentQ() { const b = $('.q[data-q="let"]'); if (b) b.hidden = !$('#s-need-parent').checked; }
 function applyMode(m) {
   S.mode = m;
   $$('#set-mode button').forEach(b => { b.classList.toggle('on', b.dataset.mode === m); b.setAttribute('aria-pressed', b.dataset.mode === m); });
@@ -965,6 +1018,7 @@ function applyMode(m) {
   S.groups = presetGroups(m, S.act, studentCtx()); renderGroups(); $('#s-supervisors').innerHTML = ''; renderSupervisors(); autoTexts();
   $('#s-need-parent-wrap').hidden = m !== 'school';
   $('#s-need-parent').checked = m !== 'school';
+  parentQ();
   if (m === 'contest' || m === 'camp') { const dev = DEV_SRC[S.act[H.level]]; if (dev) { $('#t-src').value = dev; srcChanged(); travelCalc(); } }
 }
 function syncCommon() {
@@ -981,9 +1035,11 @@ function openSet(code) {
   openForm(code); openTravel(code); openStudent(code);
   const a = S.act;
   $('#set-head').innerHTML = `<div class="muted small">${esc(PROJECT(a[H.level]))}</div><h1>${esc(a[H.code])} · ${esc(a[H.name])}</h1><div class="muted">ผู้รับผิดชอบกิจกรรม: ${esc(a[H.owner])}</div>`;
-  ['#c-place', '#c-start', '#c-end', '#c-purpose', '#p-other', '#p-stime', '#p-etime', '#p-people', '#p-tables', '#p-chairs', '#p-breaks', '#p-eother', '#r-loan_no', '#r-loan_date', '#r-1', '#r-2', '#r-3', '#r-4', '#r-5'].forEach(id => { $(id).value = ''; });
+  ['#c-place', '#c-start', '#c-end', '#c-purpose', '#p-other', '#p-stime', '#p-etime', '#p-people', '#p-tables', '#p-chairs', '#p-breaks', '#p-eother'].forEach(id => { $(id).value = ''; });
+  S.loans = {}; renderRepay(); $('#after-msg').textContent = '';
   $('#p-venue').value = ''; ['#h-food', '#p-sound', '#p-proj', '#p-sofa', '#p-plan'].forEach(id => { $(id).checked = false; }); $('#p-warn').textContent = ''; $('#h-sum').textContent = '';
   $('#c-event').value = a[H.name];
+  ['ord', 'let', 'trv'].forEach(q => setQ(q, false));
   delete $('#t-subject').dataset.edited;
   $('#set-msg').textContent = '';
   applyMode(guessMode(a));
@@ -993,10 +1049,10 @@ function openSet(code) {
 const RANK = [[/^1 |ขออนุญาตดำเนินกิจกรรม/, 1], [/งานบุคคล|ขออนุญาตไปราชการ/, 3], [/การเงิน|ขอใช้งบไปราชการ/, 4], [/ทป03/, 5], [/ทป01/, 6], [/จ้าง/, 7], [/คำสั่ง/, 8], [/ผู้ปกครอง/, 9], [/ลงทะเบียน/, 10], [/ใบยืม/, 11]];
 const rankOf = n => (RANK.find(([re]) => re.test(n)) || [0, 99])[1];
 async function genSet() {
-  const a = S.act, m = S.mode, msg = $('#set-msg');
-  msg.className = 'note'; msg.textContent = 'กำลังออกเอกสาร...';
-  $('#f-record').checked = $('#t-record').checked = $('#set-record').checked && S.auth;
-  S.collect = [];
+  const a = S.act, m = S.mode, msg = $('#set-msg'), dry = !!S.dryRun;
+  if (!dry) { msg.className = 'note'; msg.textContent = 'กำลังออกเอกสาร...'; }
+  $('#f-record').checked = $('#t-record').checked = !dry && $('#set-record').checked && S.auth;
+  S.collect = []; S.loans = {};
   try {
     const travel = m === 'contest' || m === 'camp';
     const same = travel && $('#t-src').value === a[H.code];
@@ -1030,12 +1086,15 @@ async function genSet() {
     if (errs.length) throw new Error(errs.join(' · '));
     const docs = S.collect.map((d, i) => ({ ...d, i })).sort((p, q) => rankOf(p.name) - rankOf(q.name) || p.i - q.i);
     S.collect = null;
+    renderRepay();
+    if (dry) return;
     const merged = await mergeDocx(docs.map(d => d.blob));
     download(merged, safeName(`ชุดเอกสาร-${a[H.code]}-${$('#c-event').value.slice(0, 40).trim()}-${$('#c-start').value || 'ไม่ระบุวัน'}.docx`));
     msg.className = 'note ok';
     msg.textContent = `ดาวน์โหลดไฟล์เดียว ${docs.length} ฉบับ เรียงตามลำดับยื่น: ` + docs.map((d, i) => `${i + 1}) ${d.name.replace(/\.docx$/, '').replace(/^\d+ /, '')}`).join(' · ');
   } catch (e) {
     S.collect = null; msg.className = 'note warn'; msg.textContent = 'ออกเอกสารไม่สำเร็จ: ' + e.message;
+    if (dry) throw e;
   }
 }
 
@@ -1094,10 +1153,12 @@ document.addEventListener('DOMContentLoaded', () => {
   $('#add-item').onclick = () => { S.items.push({ name: '', amount: '', note: '' }); renderItems(); };
   $('#gen-approval').onclick = () => genApproval();
   $('#gen-set').onclick = genSet;
-  $('#gen-repay').onclick = genRepay;
+  $('#gen-after').onclick = genAfter;
   ['#p-venue', '#c-start'].forEach(id => $(id).addEventListener('change', tp01Warn));
   $('#h-food').addEventListener('change', () => { const t = foodAmount(); $('#h-sum').textContent = t ? `ยอดจ้างทำอาหาร ${Thai.money(t)} บาท` : 'ยังไม่มีรายการค่าอาหารในตารางค่าใช้จ่าย'; });
   $$('#set-mode button').forEach(b => b.onclick = () => applyMode(b.dataset.mode));
+  $$('.q').forEach(box => $$('.q-seg button', box).forEach(b => b.onclick = () => setQ(box.dataset.q, b.dataset.v === 'yes')));
+  $('#s-need-parent').addEventListener('change', parentQ);
   ['#c-event', '#c-place', '#c-start', '#c-end', '#c-purpose'].forEach(id => $(id).addEventListener('input', syncCommon));
   ['#c-start', '#c-end'].forEach(id => $(id).addEventListener('change', syncCommon));
   $('#t-subject').addEventListener('input', () => { $('#t-subject').dataset.edited = '1'; });
@@ -1114,7 +1175,6 @@ document.addEventListener('DOMContentLoaded', () => {
   $('#cal-next').onclick = () => { S.calMonth = new Date(S.calMonth.getFullYear(), S.calMonth.getMonth() + 1, 1); renderCal(); };
   $('#f-date').addEventListener('change', actChanged);
   $('#gen-travel').onclick = () => genTravel();
-  $('#gen-report').onclick = genReport;
   $('#add-person').onclick = () => { S.people.push({ name: '', position: 'ครู', allow: true }); renderPeople(); };
   $('#t-night').onchange = applyNight;
   $('#t-place').addEventListener('input', mapLink); mapLink();

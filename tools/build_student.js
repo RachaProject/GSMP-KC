@@ -74,7 +74,7 @@ const save = (name, doc) => Packer.toBuffer(doc).then(b => fs.writeFileSync(`${o
     P([r('ที่ ศธ 04336.74/{letter_no}'), r('\tโรงเรียนกุดชุมวิทยาคม')], { tabs: [{ type: TabStopType.LEFT, position: cm(11) }] }),
     P(r('\tตำบลกุดชุม อำเภอกุดชุม'), { tabs: [{ type: TabStopType.LEFT, position: cm(11) }] }),
     P(r('\tจังหวัดยโสธร 35140'), { tabs: [{ type: TabStopType.LEFT, position: cm(11) }] }),
-    P(r('{l_day} {l_month} {l_year}'), { align: C, indent: { left: cm(7) }, before: 40, after: 40 }),
+    P(r('{l_day} {l_month} {l_year}'), { indent: { left: cm(8.5) }, before: 40, after: 40 }),
     P([r('เรื่อง\t'), r('{subject}')], { tabs: TAB, indent: { left: cm(1.5), hanging: cm(1.5) } }),
     P([r('เรียน\t'), r('ผู้ปกครองของ..................................................ชั้นมัธยมศึกษาปีที่....../......')], { tabs: TAB, before: 60 }),
     body(r('{body}'), { indent: { firstLine: cm(2.5) }, before: 60 }),

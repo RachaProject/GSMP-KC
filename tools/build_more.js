@@ -21,7 +21,9 @@ const memoHead = (subject, unit) => [
   P([r('เรียน', { size: 18, bold: true }), r('  ผู้อำนวยการโรงเรียนกุดชุมวิทยาคม')], { before: 60 }),
 ];
 const CW = [W / 2, W / 2];
-const two = (a, b) => new Table({ width: { size: W, type: WidthType.DXA }, columnWidths: CW, borders: noB, rows: [new TableRow({ cantSplit: true, children: [a, b].map((ls, i) => new TableCell({ width: { size: CW[i], type: WidthType.DXA }, borders: noB, margins: { left: 0, right: 0 }, children: ls.map(t => typeof t === 'string' ? P(r(t), { align: /^ลงชื่อ|^\(|ตำแหน่ง|เจ้าหน้าที่งาน|รองผู้อำนวยการกลุ่ม/.test(t) ? C : L, before: /^ลงชื่อ/.test(t) ? 200 : 0 }) : t) })) })] });
+// ช่องความเห็น: หัวข้อ/ตัวเลือก/เส้นจุด ชิดซ้าย · ตั้งแต่ "ลงชื่อ" ลงไป (ลงชื่อ ชื่อ ตำแหน่ง) จัดกึ่งกลางทั้งก้อน
+const cellLines = ls => { const k = ls.findIndex(t => /^ลงชื่อ/.test(t)); return ls.map((t, j) => P(r(t), { align: k >= 0 && j >= k ? C : L, before: j === k ? 200 : 0, indent: { left: 0, firstLine: 0 } })); };
+const two = (a, b, before = 0) => new Table({ width: { size: W, type: WidthType.DXA }, columnWidths: CW, borders: noB, rows: [new TableRow({ cantSplit: true, children: [a, b].map((ls, i) => new TableCell({ width: { size: CW[i], type: WidthType.DXA }, borders: noB, margins: { left: 0, right: cm(0.3), top: before }, children: cellLines(ls) })) })] });
 const styles = { default: { document: { run: { font: F, size: 32, language: { value: 'en-US', eastAsia: 'en-US', bidirectional: 'th-TH' } } } } };
 const page = { size: { width: 11906, height: 16838 }, margin: { top: cm(1.5), bottom: cm(1.2), left: cm(3), right: cm(2) } };
 const out = process.argv[2] || '.';
@@ -47,10 +49,11 @@ save('food_raw.docx', [
   P(r('เรื่อง    ส่งมอบสินค้าและบริการ'), { before: 60 }), P(r('เรียน    ผู้อำนวยการโรงเรียนกุดชุมวิทยาคม')),
   body(r('ตามที่ โรงเรียนกุดชุมวิทยาคมได้ตกลงจ้างข้าพเจ้า นาย/นาง/นางสาว.................................................................. บ้านเลขที่.............. หมู่.......... ตำบล....................... อำเภอ....................... จังหวัด....................... รหัสไปรษณีย์............... ในนามผู้รับจ้าง/ผู้รับจ้างเหมาทำอาหาร/อาหารว่าง/เครื่องดื่ม ให้โรงเรียนกุดชุมวิทยาคม สำหรับกิจกรรม{activity} นั้น'), { indent: { firstLine: cm(2.5) } }),
   body(r('บัดนี้ ข้าพเจ้าได้ปฏิบัติงานเสร็จเรียบร้อยแล้ว จึงขอส่งมอบสินค้าและบริการเพื่อตรวจรับสินค้าและบริการ และขอเบิกจ่ายเงินให้ข้าพเจ้าตามใบส่งของ/ใบส่งสินค้า/ใบเสร็จรับเงิน/บิลเงินสด/ใบแจ้งหนี้ เล่มที่.......... เลขที่.......... ลงวันที่.................... เป็นเงิน {amount} บาท ({amount_text})'), { indent: { firstLine: cm(2.5) } }),
-  sig('ขอแสดงความนับถือ', { before: 120 }), sig('ลงชื่อ..........................................', { before: 360 }), sig('(..........................................)'), sig('ผู้รับจ้าง'),
-  P(r('ใช้ติดใบเสร็จรับเงิน และแนบสำเนาบัตรประจำตัวประชาชนผู้รับจ้าง', { bold: true }), { align: C, before: 240, border: { top: { style: BorderStyle.DASHED, size: 6, color: '000000', space: 4 } } }),
-  body(r('จำนวนเงินตามบิลเงินสด/ใบเสร็จรับเงินนี้ ข้าพเจ้าขอรับรองว่าได้นำเงินส่วนตัว/ยืมเงิน และขอเบิกเงิน/คืนเงินตามสิทธิ เป็นจำนวนเงิน {amount} บาท ({amount_text}) หากมีการเรียกเงินคืนข้าพเจ้ายินดีชดใช้คืน'), { indent: { firstLine: cm(2.5) }, before: 60 }),
-  sig('ลงชื่อ..........................................', { before: 360 }), sig('({payee})'), sig('ตำแหน่ง {payee_pos}'),
+  sig('ขอแสดงความนับถือ', { before: 240 }), sig('ลงชื่อ..........................................', { before: 480 }), sig('(..........................................)'), sig('ผู้รับจ้าง'),
+  // หน้าติดใบเสร็จ: หน้าใหม่เสมอ หัวเรื่องบนสุด เว้นที่ว่างกลางหน้า คำรับรองและลายเซ็นล่างสุด
+  P(r('ใช้ติดใบเสร็จรับเงิน และแนบสำเนาบัตรประจำตัวประชาชนผู้รับจ้าง', { bold: true }), { align: C, pbb: true }),
+  body(r('จำนวนเงินตามบิลเงินสด/ใบเสร็จรับเงินนี้ ข้าพเจ้าขอรับรองว่าได้นำเงินส่วนตัว/ยืมเงิน และขอเบิกเงิน/คืนเงินตามสิทธิ เป็นจำนวนเงิน {amount} บาท ({amount_text}) หากมีการเรียกเงินคืนข้าพเจ้ายินดีชดใช้คืน'), { indent: { firstLine: cm(2.5) }, before: cm(18), keepNext: true }),
+  sig('ลงชื่อ..........................................', { before: 360, keep: true }), sig('({payee})', { keep: true }), sig('ตำแหน่ง {payee_pos}'),
   // ใบตรวจรับงานจ้างทำอาหาร
   P(r('ใบตรวจรับงานจ้างทำอาหาร', { bold: true, size: 18 }), { align: C, pbb: true }),
   P(r('เขียนที่ โรงเรียนกุดชุมวิทยาคม อำเภอกุดชุม'), { indent: { left: cm(8) } }), P(r('จังหวัดยโสธร 35140'), { indent: { left: cm(8) } }),
@@ -75,29 +78,26 @@ save('food_raw.docx', [
 const VEN = [['หอประชุมจามจุรี', 'อาคารกีฬาเอนกประสงค์ (โดมส้ม)'], ['ห้องประชุมมรกตโสภิณ ชั้น 2', 'อาคารกีฬาเอนกประสงค์ (โดมเขียว)'], ['ห้องเกียรติยศ 1', 'ห้องเกียรติยศ 2'], ['ห้องสมุดเสียง', 'ห้องคอมอัจฉริยะ'], ['ห้องบูรณาการ', '']];
 const key = t => 'v_' + VEN.flat().indexOf(t);
 save('tp01_raw.docx', [
-  P(r('ทป 01'), { align: R }),
-  P([garuda(), r('\t'), r('บันทึกข้อความ', { size: 29, bold: true })], { tabs: [{ type: TabStopType.CENTER, position: W / 2 }] }),
+  P([garuda(), r('\t'), r('บันทึกข้อความ', { size: 29, bold: true }), r('\t'), r('ทป 01')], { tabs: [{ type: TabStopType.CENTER, position: W / 2 }, { type: TabStopType.RIGHT, position: W }] }),
   P([r('ส่วนราชการ', { size: 18, bold: true }), r('  โรงเรียนกุดชุมวิทยาคม')]),
   P([r('ที่', { size: 18, bold: true }), r('  {doc_no}'), r('\t'), r('วันที่', { size: 18, bold: true }), r('  {day} เดือน{month} พ.ศ. {year}')], { tabs: [{ type: TabStopType.LEFT, position: cm(7) }] }),
   P([r('เรื่อง', { size: 18, bold: true }), r('  ขออนุญาตใช้สถานที่')], { border: { bottom: { style: BorderStyle.SINGLE, size: 6, color: '000000', space: 2 } }, after: 40 }),
   P([r('เรียน', { size: 18, bold: true }), r('  รองผู้อำนวยการกลุ่มบริหารทั่วไป')], { before: 40 }),
   body(r('ข้าพเจ้า {req_name} ตำแหน่ง {req_pos} สังกัด กลุ่มสาระ/กลุ่มบริหาร/กลุ่มงาน {unit} มีความประสงค์ขออนุญาตใช้'), { indent: { firstLine: cm(2.5) } }),
-  ...VEN.map(([a, b]) => P([r(`[{${key(a)}}] ${a}`), ...(b ? [r(`\t[{${key(b)}}] ${b}`)] : [])], { indent: { left: cm(1.5) }, tabs: [{ type: TabStopType.LEFT, position: cm(8.5) }] })),
-  P(r('[{v_other}] อื่น ๆ {other_place}'), { indent: { left: cm(1.5) } }),
+  ...VEN.map(([a, b]) => P([r(`[{${key(a)}}] ${a}`), r(b ? `\t[{${key(b)}}] ${b}` : '\t[{v_other}] อื่น ๆ {other_place}')], { indent: { left: cm(1.5) }, tabs: [{ type: TabStopType.LEFT, position: cm(8.5) }] })),
   body(r('ในวันที่ {s_day} เดือน{s_month} พ.ศ. {s_year} เวลา {s_time} ถึงเวลา {e_time} ถึงวันที่ {e_day} เดือน{e_month} พ.ศ. {e_year} จำนวน {days} วัน เพื่อ{purpose} ผู้เข้าร่วมกิจกรรมจำนวน {participants} คน โดยมี {req_name} เป็นผู้รับผิดชอบ')),
   P(r('อนึ่งในการใช้ห้องในครั้งนี้ข้าพเจ้าขอใช้อุปกรณ์เพิ่มเติม ดังนี้'), { indent: { firstLine: cm(1.5) } }),
   P([r('[{e_sound}] เครื่องขยายเสียง'), r('\t[{e_proj}] โปรเจกเตอร์ (ผู้จัดกิจกรรมเตรียมป้ายกิจกรรมไว้ล่วงหน้า)')], { indent: { left: cm(1.5) }, tabs: [{ type: TabStopType.LEFT, position: cm(7) }] }),
   P([r('[{e_tbl}] โต๊ะ {tables} ตัว เก้าอี้ {chairs} ตัว'), r('\t[{e_sofa}] โซฟา'), r('\t[{e_break}] ชุดเบรก จำนวน {breaks} ชุด')], { indent: { left: cm(1.5) }, tabs: [{ type: TabStopType.LEFT, position: cm(7) }, { type: TabStopType.LEFT, position: cm(9.5) }] }),
-  P(r('[{e_other}] อื่น ๆ {equip_other}'), { indent: { left: cm(1.5) } }),
-  P(r('[{e_plan}] แนบผังการจัดกิจกรรม'), { indent: { left: cm(1.5) } }),
+  P([r('[{e_other}] อื่น ๆ {equip_other}'), r('\t[{e_plan}] แนบผังการจัดกิจกรรม')], { indent: { left: cm(1.5) }, tabs: [{ type: TabStopType.LEFT, position: cm(9.5) }] }),
   P(r('จึงเรียนมาเพื่อโปรดพิจารณาอนุญาตและสนับสนุนอุปกรณ์เพิ่มเติมในการจัดกิจกรรม'), { indent: { firstLine: cm(1.5) }, before: 60 }),
-  sig('ลงชื่อ..........................................ผู้ขออนุญาต', { before: 240 }), sig('({req_name})'),
-  P(r('บันทึกความเห็นหัวหน้างานอาคารสถานที่', { bold: true }), { before: 100, border: { top: { style: BorderStyle.SINGLE, size: 6, color: '000000', space: 2 } } }),
+  sig('ลงชื่อ..........................................ผู้ขออนุญาต', { before: 160 }), sig('({req_name})'),
+  P(r('บันทึกความเห็นหัวหน้างานอาคารสถานที่', { bold: true }), { before: 60, keepNext: true, border: { top: { style: BorderStyle.SINGLE, size: 6, color: '000000', space: 2 } } }),
   P(r('☐ เห็นควรอนุญาต    ☐ ไม่เห็นควรอนุญาต เนื่องจาก.........................................................'), { indent: { left: cm(1) } }),
-  sig('ลงชื่อ..........................................', { before: 200 }), sig('({sig_building})'), sig('หัวหน้างานอาคารสถานที่'),
-  P(r('บันทึกความเห็นกลุ่มบริหารทั่วไป', { bold: true }), { before: 100, border: { top: { style: BorderStyle.SINGLE, size: 6, color: '000000', space: 2 } } }),
-  P(r('☐ อนุญาต    ☐ ไม่อนุญาต เนื่องจาก.........................................................'), { indent: { left: cm(1) } }),
-  P(r('มอบหมาย..............................................................................................................')),
+  sig('ลงชื่อ..........................................', { before: 160, keep: true }), sig('({sig_building})', { keep: true }), sig('หัวหน้างานอาคารสถานที่'),
+  P(r('บันทึกความเห็นกลุ่มบริหารทั่วไป', { bold: true }), { before: 60, keepNext: true, border: { top: { style: BorderStyle.SINGLE, size: 6, color: '000000', space: 2 } } }),
+  P(r('☐ อนุญาต    ☐ ไม่อนุญาต เนื่องจาก.........................................................'), { indent: { left: cm(1) }, keepNext: true }),
+  P(r('มอบหมาย..............................................................................................................'), { keepNext: true }),
   new Table({ width: { size: W, type: WidthType.DXA }, columnWidths: CW, borders: noB, rows: [new TableRow({ cantSplit: true, children: [
     new TableCell({ width: { size: CW[0], type: WidthType.DXA }, borders: noB, children: [P([r('หมายเหตุ', { u: true, size: 14 }), r(' 1) กรุณายื่นบันทึกล่วงหน้า 3 วันทำการ', { size: 14 })]), P(r('2) หากต้องการให้งานปฏิคมโรงเรียนปฏิบัติหน้าที่ กรุณาประสานงานปฏิคมฯ (ครูวิรัญญา)', { size: 14 }), { indent: { left: cm(1.3) } }), P(r('3) ผู้จัดกิจกรรมเตรียมป้ายกิจกรรมไว้ล่วงหน้าและส่งให้งานโสตฯ ในวันจัดกิจกรรม', { size: 14 }), { indent: { left: cm(1.3) } })] }),
     new TableCell({ width: { size: CW[1], type: WidthType.DXA }, borders: noB, children: [P(r('ลงชื่อ..................................'), { align: C, before: 200 }), P(r('({sig_vp_general})'), { align: C }), P(r('รองผู้อำนวยการกลุ่มบริหารทั่วไป'), { align: C })] }),
@@ -114,9 +114,11 @@ save('repay_raw.docx', [
   RT('4. ใบเบิกค่าใช้จ่ายในการเดินทางไปราชการ', 'จำนวนเงิน {r4} บาท'), RT('5. เงินสด', 'จำนวนเงิน {r5} บาท'),
   P(r('รวมจำนวนเงิน {r_total} บาท ({r_text})'), { indent: { left: cm(7) }, before: 60 }),
   P(r('จึงเรียนมาเพื่อโปรดทราบและพิจารณา'), { indent: { firstLine: cm(2.5) }, before: 60 }),
-  sig('(ลงชื่อ)..........................................ผู้ยืม', { before: 240 }), sig('({borrower})'), sig('ตำแหน่ง {borrower_pos}'),
+  sig('(ลงชื่อ)..........................................ผู้ยืม', { before: 360, keep: true }), sig('({borrower})', { keep: true }), sig('ตำแหน่ง {borrower_pos}'),
+  P(r(''), { before: 120 }),
   two(['ความเห็นเจ้าหน้าที่การเงิน', '..........................................................', 'ลงชื่อ..................................', '({sig_finance})', 'เจ้าหน้าที่การเงิน'],
     ['ความเห็นหัวหน้ากลุ่มบริหารงบประมาณ', '..........................................................', 'ลงชื่อ..................................', '({sig_budget_head})', 'หัวหน้ากลุ่มบริหารงบประมาณ']),
+  P(r(''), { before: 120 }),
   two(['ความเห็นรองผู้อำนวยการกลุ่มบริหารงบประมาณ', '..........................................................', 'ลงชื่อ..................................', '({sig_vp_budget})', 'รองผู้อำนวยการกลุ่มบริหารงบประมาณ'],
     ['ความเห็นผู้อำนวยการโรงเรียนกุดชุมวิทยาคม', '..........................................................', 'ลงชื่อ..................................', '({sig_director})', '{director_title}']),
 ]);

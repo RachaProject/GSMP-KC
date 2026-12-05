@@ -5,7 +5,7 @@ const { Document, Packer, Paragraph, TextRun, ImageRun, Table, TableRow, TableCe
 const F = 'TH SarabunPSK';
 const cm = c => Math.round(c * 567);
 const r = (text, o = {}) => new TextRun({ text, font: { ascii: F, hAnsi: F, eastAsia: F, cs: F }, size: (o.size || 16) * 2, sizeComplexScript: (o.size || 16) * 2, bold: !!o.bold, boldComplexScript: !!o.bold });
-const P = (runs, o = {}) => new Paragraph({ children: Array.isArray(runs) ? runs : [runs], alignment: o.align, indent: o.indent, pageBreakBefore: o.pbb, spacing: { before: o.before || 0, after: o.after || 0 }, tabStops: o.tabs, border: o.border });
+const P = (runs, o = {}) => new Paragraph({ children: Array.isArray(runs) ? runs : [runs], alignment: o.align, indent: o.indent, pageBreakBefore: o.pbb, spacing: { before: o.before || 0, after: o.after || 0 }, tabStops: o.tabs, border: o.border, keepNext: o.keep, keepLines: o.keep });
 const body = (runs, o = {}) => P(runs, { align: AlignmentType.THAI_DISTRIBUTE, ...o });
 const C = AlignmentType.CENTER, L = AlignmentType.LEFT, R = AlignmentType.RIGHT;
 const W = cm(16);
@@ -14,7 +14,7 @@ const noB = { top: NB, bottom: NB, left: NB, right: NB, insideHorizontal: NB, in
 const line = { style: BorderStyle.SINGLE, size: 6, color: '000000' };
 const B = { top: line, bottom: line, left: line, right: line };
 const garuda = new ImageRun({ type: 'png', data: fs.readFileSync(__dirname + '/garuda.png'), transformation: { width: 57, height: 57 } });
-const sig = (t, o = {}) => P(r(t), { align: C, indent: { left: cm(o.left ?? 6) }, before: o.before || 0 });
+const sig = (t, o = {}) => P(r(t), { align: C, indent: { left: cm(o.left ?? 6) }, before: o.before || 0, keep: o.keep });
 
 // ---------- หน้า 1 บันทึกขออนุมัติยืมเงิน ----------
 const CW = [W / 2, W / 2];
@@ -25,19 +25,19 @@ const page1 = [
   P([r('ที่', { size: 18, bold: true }), r('  {doc_no}'), r('\t'), r('วันที่', { size: 18, bold: true }), r('  {day} เดือน{month} พ.ศ. {year}')], { tabs: [{ type: TabStopType.LEFT, position: cm(7) }] }),
   P([r('เรื่อง', { size: 18, bold: true }), r('  ขออนุมัติยืมเงิน{purpose_short}')], { border: { bottom: { style: BorderStyle.SINGLE, size: 6, color: '000000', space: 2 } }, after: 60 }),
   P([r('เรียน', { size: 18, bold: true }), r('  ผู้อำนวยการโรงเรียนกุดชุมวิทยาคม')], { before: 60 }),
-  body(r('ด้วย{unit} มีความประสงค์{purpose} ซึ่งเป็นกิจกรรมตามแผนปฏิบัติราชการประจำปีการศึกษา {academic_year} โครงการ{project} กิจกรรม{activity} {when} ณ {place}'), { indent: { firstLine: cm(2.5) }, before: 60 }),
+  body(r('ด้วย{unit} มีความประสงค์{purpose}{order_ref} ซึ่งเป็นกิจกรรมตามแผนปฏิบัติราชการประจำปีการศึกษา {academic_year} โครงการ{project} กิจกรรม{activity} {when} ณ {place}'), { indent: { firstLine: cm(2.5) }, before: 60 }),
   body(r('จึงขออนุมัติยืมเงินเป็นจำนวน {total} บาท ({total_text}) รายละเอียดดังเอกสารแนบ'), { indent: { firstLine: cm(2.5) } }),
-  P(r('จึงเรียนมาเพื่อโปรดทราบและพิจารณา'), { indent: { firstLine: cm(2.5) }, before: 120 }),
-  sig('ลงชื่อ..........................................', { before: 360 }),
-  sig('({borrower})'),
+  P(r('จึงเรียนมาเพื่อโปรดทราบและพิจารณา'), { indent: { firstLine: cm(2.5) }, before: 120, keep: true }),
+  sig('ลงชื่อ..........................................', { before: 300, keep: true }),
+  sig('({borrower})', { keep: true }),
   sig('ตำแหน่ง {borrower_pos}'),
   P(r(''), { before: 120 }),
   twoSig(['ความเห็นเจ้าหน้าที่การเงิน', '..........................................................', '..........................................................', P(r('ลงชื่อ..................................'), { align: C, before: 240 }), '({sig_finance})'],
     ['ความเห็นรองผู้อำนวยการกลุ่มบริหารงบประมาณ', '..........................................................', '..........................................................', P(r('ลงชื่อ..................................'), { align: C, before: 240 }), '({sig_vp_budget})']),
-  P(r('คำสั่งผู้อำนวยการ'), { before: 160 }),
-  P(r('☐ อนุมัติ    ☐ ไม่อนุมัติ'), { indent: { left: cm(2) }, before: 60 }),
-  sig('ลงชื่อ..........................................', { before: 360 }),
-  sig('({sig_director})'),
+  P(r('คำสั่งผู้อำนวยการ'), { before: 120, keep: true }),
+  P(r('☐ อนุมัติ    ☐ ไม่อนุมัติ'), { indent: { left: cm(2) }, before: 60, keep: true }),
+  sig('ลงชื่อ..........................................', { before: 300, keep: true }),
+  sig('({sig_director})', { keep: true }),
   sig('{director_title}'),
 ];
 
@@ -48,7 +48,7 @@ const cell = (children, w, o = {}) => new TableCell({ width: { size: w, type: Wi
 const contract = new Table({ width: { size: TW, type: WidthType.DXA }, columnWidths: col, rows: [
   new TableRow({ children: [
     cell([P(r('สัญญายืมเงิน', { bold: true }), { align: C }), P(r('ยื่นต่อ เจ้าหน้าที่การเงินโรงเรียนกุดชุมวิทยาคม')),
-      body(r('ข้าพเจ้า {borrower} ตำแหน่ง {borrower_pos} สังกัดสำนักงานเขตพื้นที่การศึกษามัธยมศึกษาศรีสะเกษ ยโสธร มีความประสงค์ขอยืมเงินจากโรงเรียนกุดชุมวิทยาคม อำเภอกุดชุม เพื่อเป็นค่าใช้จ่ายในการ{purpose} รายละเอียดดังนี้'), { indent: { firstLine: cm(1) } })], col[0]),
+      body(r('ข้าพเจ้า {borrower} ตำแหน่ง {borrower_pos} สังกัดสำนักงานเขตพื้นที่การศึกษามัธยมศึกษาศรีสะเกษ ยโสธร มีความประสงค์ขอยืมเงินจากโรงเรียนกุดชุมวิทยาคม อำเภอกุดชุม เพื่อเป็นค่าใช้จ่ายในการ{purpose}{order_ref} รายละเอียดดังนี้'), { indent: { firstLine: cm(1) } })], col[0]),
     cell([P(r('เลขที่ ............/............')), P(r('วันครบกำหนด'), { before: 120 }), P(r('{due_date}'))], col[1] + col[2], { span: 2 }),
   ] }),
   new TableRow({ tableHeader: true, children: [cell([P(r('รายการ'), { align: C })], col[0]), cell([P(r('จำนวนเงิน'), { align: C })], col[1] + col[2], { span: 2 })] }),
