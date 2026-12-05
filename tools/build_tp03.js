@@ -8,7 +8,7 @@ const P = (runs, o = {}) => new Paragraph({ children: Array.isArray(runs) ? runs
 const body = (runs, o = {}) => P(runs, { align: AlignmentType.THAI_DISTRIBUTE, ...o });
 const C = AlignmentType.CENTER, R = AlignmentType.RIGHT;
 const garuda = new ImageRun({ type: 'png', data: fs.readFileSync(__dirname + '/garuda.png'), transformation: { width: 48, height: 48 } });
-const sig = (lines, left, before = 0) => lines.map((t, i) => P(r(t), { indent: { left: cm(left) }, before: i === 0 ? before : 0 }));
+const sig = (lines, left, before = 0) => lines.map((t, i) => P(r(t), { align: C, indent: { left: cm(left) }, before: i === 0 ? before : 0 }));
 
 const kids = [
   P(r('ทป. 03', { bold: true }), { align: R }),
