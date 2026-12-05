@@ -729,8 +729,15 @@ const payUsed = p => p['สถานะ'] === 'ปิดรายการแล
 // รายการใช้เงินของกิจกรรม (รวมทุกห้อง): ยอดยกมาจากบัญชีคุมเดิม (รวมตามครั้งที่) + รายการที่ขอผ่านระบบ
 function usesOf(code) {
   const out = [], cuts = RC().filter(c => c['รหัส'] === code);
-  const carry = {}; cuts.filter(c => c['เลขที่รายการ'] === 'ยกมา').forEach(c => { carry[c['ครั้งที่']] = (carry[c['ครั้งที่']] || 0) + num(c['ยอดตัด (บาท)']); });
-  Object.keys(carry).sort((x, y) => x - y).forEach(k => out.push({ label: 'ยกมาจากบัญชีคุมเดิม', amount: carry[k], done: true }));
+  // ยอดยกมา: รวมทุกห้องตามครั้งที่และที่มา · สถานะอื่นที่ไม่ใช่ปิดรายการ (เช่น รอยืนยัน) แสดงเป็นรายการค้าง
+  const carry = new Map();
+  cuts.filter(c => c['เลขที่รายการ'] === 'ยกมา').forEach(c => {
+    const src = c['ที่มา'] && c['ที่มา'] !== 'บัญชีคุมเดิม' ? c['ที่มา'] : 'ยกมาจากบัญชีคุมเดิม', key = c['ครั้งที่'] + '|' + src;
+    const x = carry.get(key) || { k: num(c['ครั้งที่']), label: src, amount: 0, done: true, pend: c['สถานะ'] };
+    x.amount += num(c['ยอดตัด (บาท)']); if (c['สถานะ'] !== 'ปิดรายการแล้ว') { x.done = false; x.pend = c['สถานะ']; }
+    carry.set(key, x);
+  });
+  [...carry.values()].sort((x, y) => x.k - y.k).forEach(x => out.push(x));
   (S.data.payments || []).filter(p => p['รหัสกิจกรรม'] === code && p['สถานะ'] !== 'ยกเลิก').forEach(p => {
     const mine = cuts.filter(c => c['เลขที่รายการ'] === p['เลขที่รายการ']);
     out.push({ label: p['รายการ/เรื่อง'], date: p['วันที่ขอ'], amount: mine.length ? mine.reduce((z, c) => z + num(c['ยอดตัด (บาท)']), 0) : payUsed(p), done: p['สถานะ'] === 'ปิดรายการแล้ว' });
@@ -749,7 +756,7 @@ function renderSummary() {
   const acts = S.data.activities.filter(a => a[H.level] === S.ledLevel && (budgetOf(a) > 0));
   const rows = acts.map(a => {
     const us = usesOf(a[H.code]), spent = us.reduce((z, u) => z + u.amount, 0), budget = budgetOf(a);
-    const list = us.map((u, i) => `<div class="small">${i + 1}) ${u.date ? esc(rangeText(String(u.date).slice(0, 10), String(u.date).slice(0, 10))) + ' · ' : ''}${esc(u.label)} · <b>${Thai.money(u.amount)}</b> บาท${u.done ? '' : ' <span class="muted">(รอส่งใช้)</span>'}</div>`).join('');
+    const list = us.map((u, i) => `<div class="small">${i + 1}) ${u.date ? esc(rangeText(String(u.date).slice(0, 10), String(u.date).slice(0, 10))) + ' · ' : ''}${esc(u.label)} · <b>${Thai.money(u.amount)}</b> บาท${u.done ? '' : ` <span class="muted">(${esc(u.pend || 'รอส่งใช้')})</span>`}</div>`).join('');
     return `<tr><td>${esc(a[H.code])}</td><td>${esc(a[H.name])}</td><td class="r">${Thai.money(budget)}</td><td class="r">${us.length}</td><td>${list || '<span class="muted small">ยังไม่มีการใช้</span>'}</td><td class="r b${budget - spent < 0 ? ' neg' : ''}">${Thai.money(budget - spent)}</td></tr>`;
   });
   $('#led-summary').innerHTML = `<div class="scroll card"><table class="tbl"><thead><tr><th>รหัส</th><th>กิจกรรม</th><th class="r">งบตั้งต้น</th><th class="r">ใช้ (ครั้ง)</th><th>รายการที่ใช้ (ครั้งละ)</th><th class="r">คงเหลือ</th></tr></thead><tbody>${rows.join('') || '<tr><td colspan="6" class="empty">ยังไม่มีกิจกรรมที่ลงงบ</td></tr>'}</tbody></table></div>`;
@@ -771,7 +778,7 @@ function roomTable(room, term) {
   const sum = f => rs.reduce((z, r) => z + f(r), 0);
   return `<div class="scroll card"><h2>${esc(room)} · ภาคเรียนที่ ${term}</h2><table class="tbl small"><thead><tr><th>ที่</th><th>โครงการ/กิจกรรม</th><th class="r">เป้าหมาย</th><th class="r">ค่าใช้จ่าย/คน</th><th class="r">งบประมาณ</th>${Array.from({ length: K }, (_, i) => `<th class="r">ครั้งที่ ${i + 1}</th>`).join('')}<th class="r">ใช้ไปแล้ว</th><th class="r">คงเหลือ</th></tr></thead><tbody>` +
     rs.map((r, i) => `<tr><td>${i + 1}</td><td>${esc(r.name)} <span class="muted">${esc(r.code)}</span></td><td class="r">${r.n}</td><td class="r">${Thai.money(Math.round(r.per * 100) / 100)}</td><td class="r">${Thai.money(r.budget)}</td>${Array.from({ length: K }, (_, k) => `<td class="r">${cell(r.uses[k])}</td>`).join('')}<td class="r">${Thai.money(r.used)}</td><td class="r b${r.left < 0 ? ' neg' : ''}">${Thai.money(r.left)}</td></tr>`).join('') +
-    `<tr class="b"><td></td><td>รวมภาคเรียนนี้</td><td></td><td></td><td class="r">${Thai.money(sum(r => r.budget))}</td>${Array.from({ length: K }, (_, k) => `<td class="r">${Thai.money(sum(r => r.uses[k] ? r.uses[k].amount : 0)) || ''}</td>`).join('')}<td class="r">${Thai.money(sum(r => r.used))}</td><td class="r">${Thai.money(sum(r => r.left))}</td></tr></tbody></table><p class="muted small">* = ขอใช้แล้ว รอส่งใช้ (ปรับเป็นยอดใช้จริงตอนปิดรายการ)</p></div>`;
+    `<tr class="b"><td></td><td>รวมภาคเรียนนี้</td><td></td><td></td><td class="r">${Thai.money(sum(r => r.budget))}</td>${Array.from({ length: K }, (_, k) => `<td class="r">${Thai.money(sum(r => r.uses[k] ? r.uses[k].amount : 0)) || ''}</td>`).join('')}<td class="r">${Thai.money(sum(r => r.used))}</td><td class="r">${Thai.money(sum(r => r.left))}</td></tr></tbody></table><p class="muted small">* = ยังไม่ปิดรายการ (ขอใช้แล้วรอส่งใช้ หรือรอยืนยัน)</p></div>`;
 }
 // ดาวน์โหลด Excel แบบบัญชีคุมเงินรายห้อง (1 แผ่นงานต่อห้อง)
 async function exportRoomsXlsx() {
