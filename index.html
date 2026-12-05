@@ -6,7 +6,7 @@
 <title>GSMP-KC · ระบบเอกสารห้องเรียนพิเศษวิทย์–คณิต</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=3">
+<link rel="stylesheet" href="style.css?v=4">
 </head>
 <body>
 <header class="top">
@@ -86,6 +86,62 @@
     </div>
   </section>
 
+
+  <!-- ไปราชการ: ขออนุญาตไปราชการ (งานบุคคล) + ขอใช้งบประมาณเพื่อไปราชการ (งานการเงิน) -->
+  <section id="view-travel" class="view" hidden>
+    <button class="link" data-back>← กลับไปเลือกกิจกรรม</button>
+    <div id="travel-head"></div>
+
+    <div class="card">
+      <h2>ก. ผู้ขอและเรื่องที่ไปราชการ</h2>
+      <div class="fields">
+        <label>ผู้ขอ <select id="t-req"></select></label>
+        <label>ตำแหน่งผู้ขอ <input id="t-req_pos" value="ครู"></label>
+        <label>กลุ่มงาน/กลุ่มสาระ <input id="t-req_group" value="วิทยาศาสตร์และเทคโนโลยี"></label>
+        <label>ลงวันที่ (บันทึก) <input id="t-date" type="date"></label>
+        <label class="wide">เรื่องที่ไปราชการ <input id="t-subject" placeholder="เช่น นำนักเรียนห้องเรียนพิเศษ ม.ปลาย เข้าร่วมค่ายนิติวิทยาศาสตร์"></label>
+        <label class="wide">สถานที่ (ณ) <input id="t-place" placeholder="เช่น ภูวิว รีสอร์ท อำเภอปากช่อง จังหวัดนครราชสีมา"></label>
+        <label>วันเริ่ม <input id="t-start" type="date"></label>
+        <label>วันสิ้นสุด <input id="t-end" type="date"></label>
+        <label>ตามหนังสือ/คำสั่งที่ <input id="t-ref_no" placeholder="เว้นว่างได้"></label>
+        <label>ลงวันที่ (หนังสืออ้างอิง) <input id="t-ref_date" placeholder="เว้นว่างได้"></label>
+        <label class="chk"><input type="checkbox" id="t-night"> ค้างคืน (เพิ่มรองฯ สุกัญญาเป็นคนแรก)</label>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>ข. รายชื่อผู้ไปราชการ (ด้านหลังบันทึก)</h2>
+      <div class="scroll"><table class="tbl" id="people"><thead><tr><th>ที่</th><th>ชื่อ-สกุล</th><th>ตำแหน่ง</th><th>เบิกเบี้ยเลี้ยง</th><th></th></tr></thead><tbody></tbody></table></div>
+      <div class="row wrap gap"><button class="btn ghost" id="add-person">+ เพิ่มคน</button>
+      <label class="chk">จำนวนนักเรียน <input id="t-students" inputmode="numeric" style="width:100px" value="0"></label></div>
+    </div>
+
+    <div class="card">
+      <h2>ค. ขอใช้งบประมาณ</h2>
+      <div class="fields">
+        <label>เบี้ยเลี้ยง (บาท/วัน/คน) <input id="t-a_rate" value="240" inputmode="decimal"></label>
+        <label>จำนวนวันเบิกเบี้ยเลี้ยง <input id="t-a_days" inputmode="numeric"></label>
+        <label class="wide">ค่าพาหนะ (รายละเอียด) <input id="t-t_desc" placeholder="เช่น ค่าน้ำมันเชื้อเพลิงรถยนต์ราชการ"></label>
+        <label>ค่าพาหนะ (บาท) <input id="t-t_total" inputmode="decimal" value="0"></label>
+        <label>ค่าที่พัก: จำนวนคืน <input id="t-h_nights" inputmode="numeric" value="0"></label>
+        <label>ค่าที่พัก: บาท/คืน/ห้อง <input id="t-h_rate" inputmode="decimal" value="0"></label>
+        <label>ค่าที่พัก: จำนวนห้อง <input id="t-h_rooms" inputmode="numeric" value="0"></label>
+        <label>ค่าอาหารนักเรียน: บาท/คน <input id="t-f_rate" inputmode="decimal" value="0"></label>
+        <label>ค่าลงทะเบียน (บาท) <input id="t-r_total" inputmode="decimal" value="0"></label>
+        <label>ไปด้วยรถ <select id="t-car"><option value="gov">รถยนต์ราชการ</option><option value="own">รถยนต์ส่วนตัว</option><option value="none">อื่น ๆ (ระบุ)</option></select></label>
+        <label>ทะเบียนรถ / อื่น ๆ <input id="t-plate"></label>
+        <label>เบิกจากกิจกรรม <select id="t-src"></select></label>
+      </div>
+      <div id="t-sum" class="note"></div>
+    </div>
+
+    <div class="card actions">
+      <label class="chk"><input type="checkbox" id="t-record" checked> บันทึกลงบัญชีคุมงบ (สถานะ: ขออนุมัติ · กันยอดไว้)</label>
+      <button class="btn" id="gen-travel">ออกบันทึกขออนุญาตไปราชการ + ขอใช้งบประมาณเพื่อไปราชการ (.docx)</button>
+      <div id="travel-msg" class="note"></div>
+    </div>
+  </section>
+
   <!-- บัญชีคุมงบ -->
   <section id="view-ledger" class="view" hidden>
     <div class="row wrap gap between">
@@ -112,7 +168,7 @@
 
 <script src="lib/pizzip.min.js"></script>
 <script src="lib/docxtemplater.min.js"></script>
-<script src="lib/thai.js?v=3"></script>
-<script src="app.js?v=3"></script>
+<script src="lib/thai.js?v=4"></script>
+<script src="app.js?v=4"></script>
 </body>
 </html>
