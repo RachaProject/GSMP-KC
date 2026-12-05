@@ -18,7 +18,7 @@
  * - หลังบ้าน: updatePayment ต้องมี token และ ADMIN_KEY
  */
 
-const TAB = { act: 'กิจกรรม', pay: 'การเบิก', teacher: 'ครู', signer: 'ผู้ลงนาม', student: 'นักเรียน', est: 'ประมาณการโครงการ', adv: 'ครูที่ปรึกษา' };
+const TAB = { act: 'กิจกรรม', pay: 'การเบิก', teacher: 'ครู', signer: 'ผู้ลงนาม', student: 'นักเรียน', est: 'ประมาณการโครงการ', adv: 'ครูที่ปรึกษา', rb: 'งบรายห้อง', rc: 'ตัดงบรายห้อง' };
 
 // คอลัมน์แท็บการเบิก (K = เงินคืน เป็นสูตร ห้ามเขียนทับ) S = ผู้บันทึก (มาจากบัตรผ่าน)
 const PAY_COLS = ['id', 'activity', 'date', 'title', 'requester', 'amount', 'borrow', 'borrower',
@@ -67,6 +67,7 @@ function publicData_() {
     activities: rows_(TAB.act),
     payments: pays.map(r => { const o = {}; keep.forEach(h => o[h] = r[h]); return o; }),
     teachers: rows_(TAB.teacher).map(t => ({ 'ชื่อ-สกุล': t['ชื่อ-สกุล'], 'ระดับที่สังกัด': t['ระดับที่สังกัด'], hasPin: !!String(t.PIN || '').trim() })),
+    roomBudgets: opt_(TAB.rb), roomCuts: opt_(TAB.rc),
     at: new Date().toISOString(),
   };
 }
@@ -80,6 +81,7 @@ function fullData_() {
     signers: rows_(TAB.signer),
     estimates: has(TAB.est) ? rows_(TAB.est) : [],
     advisors: has(TAB.adv) ? rows_(TAB.adv) : [],
+    roomBudgets: opt_(TAB.rb), roomCuts: opt_(TAB.rc),
     at: new Date().toISOString(),
   };
 }
@@ -163,7 +165,42 @@ function addPayment_(row, who) {
   sh.getRange(r, 12, 1, 3).setValues([[row.status || 'ขออนุมัติ', row.closedDate || '', row.note || '']]);
   // O–R: วันเริ่ม วันสิ้นสุด สถานที่ ประเภท (ใช้ทำปฏิทินงาน)
   sh.getRange(r, 15, 1, 5).setValues([[row.start ? "'" + row.start : '', row.end ? "'" + row.end : '', row.place || '', row.kind || '', (who && who.name) || '']]); // วันที่เก็บเป็นข้อความ YYYY-MM-DD · S = ผู้บันทึก
+  if (Array.isArray(row.rooms) && row.rooms.length) writeRoomCuts_(id, row.activity, row.term, row.rooms, Number(row.amount) || 0, row.status || 'ขออนุมัติ');
   return { ok: true, id: id, row: r };
+}
+
+// ---------- ตัดงบรายห้อง: แบ่งยอดตามจำนวนนักเรียนของแต่ละห้อง (เศษบาทไปห้องที่มีเศษมากสุด) ----------
+function splitByHeads_(amount, rooms) {
+  const heads = rooms.map(x => Math.max(Number(x.students) || 0, 0));
+  const total = heads.reduce((a, b) => a + b, 0) || rooms.length;
+  const raw = rooms.map((x, i) => amount * (total === rooms.length && !heads.some(Boolean) ? 1 : heads[i]) / total);
+  const base = raw.map(v => Math.floor(v));
+  let left = Math.round(amount - base.reduce((a, b) => a + b, 0));
+  raw.map((v, i) => [v - base[i], i]).sort((p, q) => q[0] - p[0] || q[1] - p[1]).forEach(([, i]) => { if (left > 0) { base[i]++; left--; } });
+  return base;
+}
+function writeRoomCuts_(id, code, term, rooms, amount, status) {
+  const sh = sheet_(TAB.rc);
+  const all = rows_(TAB.rc);
+  const parts = splitByHeads_(amount, rooms);
+  const out = rooms.map((x, i) => {
+    const k = all.filter(c => c['รหัส'] === code && c['ห้อง'] === x.room).length + 1;
+    return [id, code, term || '', x.room, k, Number(x.students) || '', parts[i], status, 'ระบบ'];
+  });
+  sh.getRange(lastRowByColA_(sh) + 1, 1, out.length, out[0].length).setValues(out);
+}
+// ปรับยอดตัดรายห้องของรายการเดิม (ยอดใช้จริง/สถานะ) โดยแบ่งตามจำนวนนักเรียนเดิม
+function syncRoomCuts_(id, fields) {
+  const sh = SpreadsheetApp.getActive().getSheetByName(TAB.rc); if (!sh) return;
+  const v = sh.getDataRange().getValues();
+  const idx = []; for (let i = 1; i < v.length; i++) if (String(v[i][0]) === String(id)) idx.push(i);
+  if (!idx.length) return;
+  if (fields.actual !== undefined && fields.actual !== '') {
+    const parts = splitByHeads_(Number(fields.actual) || 0, idx.map(i => ({ students: v[i][5] })));
+    idx.forEach((i, k) => sh.getRange(i + 1, 7).setValue(parts[k]));
+  }
+  if (fields.status) idx.forEach(i => sh.getRange(i + 1, 8).setValue(fields.status === 'ยกเลิก' ? 'ยกเลิก' : fields.status));
+  if (fields.status === 'ยกเลิก') idx.forEach(i => sh.getRange(i + 1, 7).setValue(0));
 }
 
 function updatePayment_(id, fields) {
@@ -177,6 +214,7 @@ function updatePayment_(id, fields) {
     if (c < 1 || k === 'id' || k === 'refund' || k === 'by') return; // ไม่เขียนทับเลขที่และสูตรเงินคืน
     sh.getRange(r, c).setValue(fields[k]);
   });
+  syncRoomCuts_(id, fields);
   return { ok: true, id: id };
 }
 
@@ -198,6 +236,8 @@ function rows_(name) {
   }
   return out;
 }
+
+function opt_(name) { return SpreadsheetApp.getActive().getSheetByName(name) ? rows_(name) : []; }
 
 function sheet_(name) {
   const sh = SpreadsheetApp.getActive().getSheetByName(name);

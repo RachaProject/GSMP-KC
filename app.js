@@ -340,7 +340,7 @@ async function genApproval(extra = []) {
     if ($('#f-record').checked && S.auth) {
       const r = await api('POST', { action: 'addPayment', row: {
         year: d.year, activity: a[H.code], date: $('#f-date').value, title: 'ขออนุญาตดำเนินกิจกรรม ' + a[H.name],
-        requester: a[H.owner], amount: t, borrow: 'ไม่ยืม', status: 'ขออนุมัติ',
+        requester: a[H.owner], amount: t, borrow: 'ไม่ยืม', status: 'ขออนุมัติ', rooms: roomsFor(a[H.code]), term: String(a[H.term]),
         start: $('#f-act_start').value, end: $('#f-act_end').value || $('#f-act_start').value, place: $('#f-place').value, kind: 'กิจกรรม',
       } });
       msg.textContent += ` · บันทึกลงบัญชีคุมงบแล้ว (เลขที่รายการ ${r.id})`;
@@ -677,6 +677,7 @@ async function genTravel(opt = {}) {
     if ($('#t-record').checked && S.auth && x.total) {
       const r = await api('POST', { action: 'addPayment', row: {
         year: d.year, activity: $('#t-src').value, date: $('#t-date').value, title: 'ไปราชการ: ' + $('#t-subject').value,
+        rooms: roomsFor($('#t-src').value), term: String((S.data.activities.find(z => z[H.code] === $('#t-src').value) || {})[H.term] || ''),
         requester: req, amount: opt.teacherOnly ? (S.travelItems || []).reduce((z, it) => z + amountOf(it), 0) : x.total, borrow: 'ไม่ยืม', status: 'ขออนุมัติ', note: 'กิจกรรม ' + a[H.code],
         start: $('#t-start').value, end: $('#t-end').value || $('#t-start').value, place: $('#t-place').value, kind: 'ไปราชการ',
       } });
@@ -697,21 +698,100 @@ function fuelDesc() {
 }
 const safeName = s => s.replace(/[^\p{L}\p{M}\p{N}\s._-]/gu, '');
 
+// ---------- งบรายห้อง (แท็บ งบรายห้อง / ตัดงบรายห้อง) ----------
+const RB = () => S.data.roomBudgets || [], RC = () => (S.data.roomCuts || []).filter(c => c['สถานะ'] !== 'ยกเลิก');
+const roomRows = code => RB().filter(r => r['รหัส'] === code);
+const ROOMS = { 'ม.ต้น': ['ม.1/1', 'ม.2/1', 'ม.3/1'], 'ม.ปลาย': ['ม.4/1', 'ม.5/1', 'ม.6/1'] };
+const roomBudget = code => roomRows(code).reduce((z, r) => z + num(r['งบประมาณ (บาท)']), 0);
+const budgetOf = a => roomRows(a[H.code]).length ? roomBudget(a[H.code]) : num(a[H.budget]);
+// เลือกห้องที่ตัดงบ (ในหน้าออกเอกสาร) · ค่าเริ่มต้น: ทุกห้องที่มีงบกิจกรรมนั้น · จำนวนนักเรียน = เป้าหมายในบัญชีคุม
+function renderRooms() {
+  const box = $('#rooms-box'); if (!box || !S.act) return;
+  const codes = [S.act[H.code]];
+  if ((S.mode === 'contest' || S.mode === 'camp') && $('#t-src').value && $('#t-src').value !== S.act[H.code]) codes.push($('#t-src').value);
+  box.innerHTML = codes.map(code => {
+    const rr = roomRows(code), a = S.data.activities.find(x => x[H.code] === code);
+    const head = `<div class="q-head">${esc(code)} · ${esc(a ? a[H.name] : '')}${code !== S.act[H.code] ? ' <span class="muted small">(แหล่งเงินไปราชการ)</span>' : ''}</div>`;
+    if (!rr.length) return `<div class="q">${head}<p class="muted small">กิจกรรมนี้ยังไม่มีงบรายห้อง จึงตัดเฉพาะยอดรวมของกิจกรรม</p></div>`;
+    return `<div class="q" data-rcode="${esc(code)}">${head}<div class="row wrap gap">` + rr.map(r =>
+      `<label class="chk"><input type="checkbox" data-room="${esc(r['ห้อง'])}" checked> ${esc(r['ห้อง'])} <input data-heads="${esc(r['ห้อง'])}" value="${esc(r['เป้าหมาย (คน)'])}" inputmode="numeric" style="width:56px"> คน</label>`).join('') + '</div></div>';
+  }).join('');
+}
+function roomsFor(code) {
+  const box = $(`[data-rcode="${code}"]`); if (!box) return [];
+  return $$('[data-room]', box).filter(c => c.checked).map(c => ({ room: c.dataset.room, students: num($(`[data-heads="${c.dataset.room}"]`, box).value) }));
+}
+
 // ---------- หน้า บัญชีคุมงบ ----------
-// บัญชีคุมงบ (ทุกคนเห็น): งบตั้งต้น · จำนวนครั้ง · ใช้ครั้งละเท่าไร · คงเหลือ
-S.ledLevel = 'ม.ปลาย';
+// บัญชีคุมงบ (ทุกคนเห็น): งบตั้งต้น · จำนวนครั้ง · ใช้ครั้งละเท่าไร · คงเหลือ · แยกห้องแบบบัญชีคุมเงินรายห้อง
+S.ledLevel = 'ม.ปลาย'; S.ledView = 'act'; S.ledRoom = '';
+const payUsed = p => p['สถานะ'] === 'ปิดรายการแล้ว' && p['ยอดใช้จริง (บาท)'] !== '' ? num(p['ยอดใช้จริง (บาท)']) : num(p['ยอดขอ (บาท)']);
+// รายการใช้เงินของกิจกรรม (รวมทุกห้อง): ยอดยกมาจากบัญชีคุมเดิม (รวมตามครั้งที่) + รายการที่ขอผ่านระบบ
+function usesOf(code) {
+  const out = [], cuts = RC().filter(c => c['รหัส'] === code);
+  const carry = {}; cuts.filter(c => c['เลขที่รายการ'] === 'ยกมา').forEach(c => { carry[c['ครั้งที่']] = (carry[c['ครั้งที่']] || 0) + num(c['ยอดตัด (บาท)']); });
+  Object.keys(carry).sort((x, y) => x - y).forEach(k => out.push({ label: 'ยกมาจากบัญชีคุมเดิม', amount: carry[k], done: true }));
+  (S.data.payments || []).filter(p => p['รหัสกิจกรรม'] === code && p['สถานะ'] !== 'ยกเลิก').forEach(p => {
+    const mine = cuts.filter(c => c['เลขที่รายการ'] === p['เลขที่รายการ']);
+    out.push({ label: p['รายการ/เรื่อง'], date: p['วันที่ขอ'], amount: mine.length ? mine.reduce((z, c) => z + num(c['ยอดตัด (บาท)']), 0) : payUsed(p), done: p['สถานะ'] === 'ปิดรายการแล้ว' });
+  });
+  return out;
+}
+// รายการใช้เงินของกิจกรรมในห้องหนึ่ง เรียงตามครั้งที่
+function roomUses(code, room) {
+  const cuts = RC().filter(c => c['รหัส'] === code && c['ห้อง'] === room);
+  return cuts.map((c, i) => ({ k: num(c['ครั้งที่']) || i + 1, amount: num(c['ยอดตัด (บาท)']), id: c['เลขที่รายการ'], done: c['สถานะ'] === 'ปิดรายการแล้ว' })).sort((x, y) => x.k - y.k);
+}
 function renderSummary() {
-  segment($('#led-level'), [{ v: 'ม.ต้น', t: 'ม.ต้น' }, { v: 'ม.ปลาย', t: 'ม.ปลาย' }], S.ledLevel, v => { S.ledLevel = v; renderSummary(); });
-  const pays = (S.data.payments || []).filter(p => p['สถานะ'] !== 'ยกเลิก');
-  const acts = S.data.activities.filter(a => a[H.level] === S.ledLevel && String(a[H.budget]).trim() !== '');
-  const used = p => p['สถานะ'] === 'ปิดรายการแล้ว' && p['ยอดใช้จริง (บาท)'] !== '' ? num(p['ยอดใช้จริง (บาท)']) : num(p['ยอดขอ (บาท)']);
+  segment($('#led-level'), [{ v: 'ม.ต้น', t: 'ม.ต้น' }, { v: 'ม.ปลาย', t: 'ม.ปลาย' }], S.ledLevel, v => { S.ledLevel = v; S.ledRoom = ''; renderSummary(); });
+  segment($('#led-view'), [{ v: 'act', t: 'รวมตามกิจกรรม' }, { v: 'room', t: 'แยกห้อง' }], S.ledView, v => { S.ledView = v; renderSummary(); });
+  $('#led-summary').hidden = S.ledView !== 'act'; $('#led-rooms').hidden = S.ledView !== 'room';
+  const acts = S.data.activities.filter(a => a[H.level] === S.ledLevel && (budgetOf(a) > 0));
   const rows = acts.map(a => {
-    const ps = pays.filter(p => p['รหัสกิจกรรม'] === a[H.code]);
-    const spent = ps.reduce((z, p) => z + used(p), 0), budget = num(a[H.budget]);
-    const list = ps.map((p, i) => `<div class="small">${i + 1}) ${esc(p['วันที่ขอ'] ? rangeText(String(p['วันที่ขอ']).slice(0, 10), String(p['วันที่ขอ']).slice(0, 10)) : '')} · ${esc(p['รายการ/เรื่อง'])} · <b>${Thai.money(used(p))}</b> บาท${p['สถานะ'] === 'ปิดรายการแล้ว' ? '' : ' <span class="muted">(รอส่งใช้)</span>'}</div>`).join('');
-    return `<tr><td>${esc(a[H.code])}</td><td>${esc(a[H.name])}</td><td class="r">${Thai.money(budget)}</td><td class="r">${ps.length}</td><td>${list || '<span class="muted small">ยังไม่มีการใช้</span>'}</td><td class="r b">${Thai.money(budget - spent)}</td></tr>`;
+    const us = usesOf(a[H.code]), spent = us.reduce((z, u) => z + u.amount, 0), budget = budgetOf(a);
+    const list = us.map((u, i) => `<div class="small">${i + 1}) ${u.date ? esc(rangeText(String(u.date).slice(0, 10), String(u.date).slice(0, 10))) + ' · ' : ''}${esc(u.label)} · <b>${Thai.money(u.amount)}</b> บาท${u.done ? '' : ' <span class="muted">(รอส่งใช้)</span>'}</div>`).join('');
+    return `<tr><td>${esc(a[H.code])}</td><td>${esc(a[H.name])}</td><td class="r">${Thai.money(budget)}</td><td class="r">${us.length}</td><td>${list || '<span class="muted small">ยังไม่มีการใช้</span>'}</td><td class="r b${budget - spent < 0 ? ' neg' : ''}">${Thai.money(budget - spent)}</td></tr>`;
   });
   $('#led-summary').innerHTML = `<div class="scroll card"><table class="tbl"><thead><tr><th>รหัส</th><th>กิจกรรม</th><th class="r">งบตั้งต้น</th><th class="r">ใช้ (ครั้ง)</th><th>รายการที่ใช้ (ครั้งละ)</th><th class="r">คงเหลือ</th></tr></thead><tbody>${rows.join('') || '<tr><td colspan="6" class="empty">ยังไม่มีกิจกรรมที่ลงงบ</td></tr>'}</tbody></table></div>`;
+  // แยกห้อง
+  const rooms = ROOMS[S.ledLevel]; if (!rooms.includes(S.ledRoom)) S.ledRoom = rooms[0];
+  segment($('#led-room'), rooms.map(r => ({ v: r, t: r })), S.ledRoom, v => { S.ledRoom = v; renderSummary(); });
+  $('#led-room-table').innerHTML = [1, 2].map(term => roomTable(S.ledRoom, term)).join('');
+}
+function roomTermData(room, term) {
+  return RB().filter(r => r['ห้อง'] === room && String(r['ภาคเรียน']) === String(term)).map(r => {
+    const us = roomUses(r['รหัส'], room), used = us.reduce((z, u) => z + u.amount, 0);
+    return { code: r['รหัส'], name: r['ชื่อในบัญชีคุม'], n: num(r['เป้าหมาย (คน)']), per: num(r['ค่าใช้จ่าย/คน (บาท)']), budget: num(r['งบประมาณ (บาท)']), uses: us, used, left: num(r['งบประมาณ (บาท)']) - used };
+  });
+}
+function roomTable(room, term) {
+  const rs = roomTermData(room, term); if (!rs.length) return '';
+  const K = Math.max(7, ...rs.map(r => r.uses.length));
+  const cell = u => u ? `${Thai.money(u.amount)}${u.done ? '' : '<span class="muted">*</span>'}` : '';
+  const sum = f => rs.reduce((z, r) => z + f(r), 0);
+  return `<div class="scroll card"><h2>${esc(room)} · ภาคเรียนที่ ${term}</h2><table class="tbl small"><thead><tr><th>ที่</th><th>โครงการ/กิจกรรม</th><th class="r">เป้าหมาย</th><th class="r">ค่าใช้จ่าย/คน</th><th class="r">งบประมาณ</th>${Array.from({ length: K }, (_, i) => `<th class="r">ครั้งที่ ${i + 1}</th>`).join('')}<th class="r">ใช้ไปแล้ว</th><th class="r">คงเหลือ</th></tr></thead><tbody>` +
+    rs.map((r, i) => `<tr><td>${i + 1}</td><td>${esc(r.name)} <span class="muted">${esc(r.code)}</span></td><td class="r">${r.n}</td><td class="r">${Thai.money(Math.round(r.per * 100) / 100)}</td><td class="r">${Thai.money(r.budget)}</td>${Array.from({ length: K }, (_, k) => `<td class="r">${cell(r.uses[k])}</td>`).join('')}<td class="r">${Thai.money(r.used)}</td><td class="r b${r.left < 0 ? ' neg' : ''}">${Thai.money(r.left)}</td></tr>`).join('') +
+    `<tr class="b"><td></td><td>รวมภาคเรียนนี้</td><td></td><td></td><td class="r">${Thai.money(sum(r => r.budget))}</td>${Array.from({ length: K }, (_, k) => `<td class="r">${Thai.money(sum(r => r.uses[k] ? r.uses[k].amount : 0)) || ''}</td>`).join('')}<td class="r">${Thai.money(sum(r => r.used))}</td><td class="r">${Thai.money(sum(r => r.left))}</td></tr></tbody></table><p class="muted small">* = ขอใช้แล้ว รอส่งใช้ (ปรับเป็นยอดใช้จริงตอนปิดรายการ)</p></div>`;
+}
+// ดาวน์โหลด Excel แบบบัญชีคุมเงินรายห้อง (1 แผ่นงานต่อห้อง)
+async function exportRoomsXlsx() {
+  if (!window.XLSX) await new Promise((ok, no) => { const t = document.createElement('script'); t.src = 'https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js'; t.onload = ok; t.onerror = () => no(new Error('โหลดตัวสร้าง Excel ไม่ได้')); document.head.appendChild(t); });
+  const wb = XLSX.utils.book_new();
+  [...ROOMS['ม.ต้น'], ...ROOMS['ม.ปลาย']].forEach(room => {
+    const aoa = [[`บัญชีคุมเงินห้องเรียนพิเศษ วิทย์-คณิต ${room}  ประจำปีงบประมาณ 2569`]];
+    [1, 2].forEach(term => {
+      const rs = roomTermData(room, term); if (!rs.length) return;
+      aoa.push([`ภาคเรียนที่ ${term}/2569`]);
+      aoa.push(['ที่', 'โครงการ/กิจกรรม', 'รหัส', 'เป้าหมาย(คน)', 'ค่าใช้จ่าย/คน', 'งบประมาณ', ...[1, 2, 3, 4, 5, 6, 7].map(k => 'ครั้งที่ ' + k), 'ยอดที่ใช้ไปแล้ว', 'คงเหลือ']);
+      rs.forEach((r, i) => aoa.push([i + 1, r.name, r.code, r.n, Math.round(r.per * 100) / 100, r.budget, ...[0, 1, 2, 3, 4, 5, 6].map(k => r.uses[k] ? r.uses[k].amount : ''), r.used, r.left]));
+      aoa.push(['', 'รวมภาคเรียนนี้', '', '', '', rs.reduce((z, r) => z + r.budget, 0), ...[0, 1, 2, 3, 4, 5, 6].map(k => rs.reduce((z, r) => z + (r.uses[k] ? r.uses[k].amount : 0), 0) || ''), rs.reduce((z, r) => z + r.used, 0), rs.reduce((z, r) => z + r.left, 0)]);
+      aoa.push([]);
+    });
+    const ws = XLSX.utils.aoa_to_sheet(aoa);
+    ws['!cols'] = [{ wch: 4 }, { wch: 48 }, { wch: 7 }, { wch: 10 }, { wch: 11 }, { wch: 11 }, ...Array(7).fill({ wch: 10 }), { wch: 13 }, { wch: 11 }];
+    XLSX.utils.book_append_sheet(wb, ws, room.replace('/', '-'));
+  });
+  XLSX.writeFile(wb, `บัญชีคุมเงินรายห้อง ${new Date().toISOString().slice(0, 10)}.xlsx`);
 }
 
 function renderLedger() {
@@ -1020,6 +1100,7 @@ function applyMode(m) {
   $('#s-need-parent').checked = m !== 'school';
   parentQ();
   if (m === 'contest' || m === 'camp') { const dev = DEV_SRC[S.act[H.level]]; if (dev) { $('#t-src').value = dev; srcChanged(); travelCalc(); } }
+  renderRooms();
 }
 function syncCommon() {
   const ev = $('#c-event').value.trim(), pl = $('#c-place').value.trim(), s0 = $('#c-start').value, e0 = $('#c-end').value;
@@ -1044,6 +1125,7 @@ function openSet(code) {
   $('#set-msg').textContent = '';
   applyMode(guessMode(a));
   syncCommon();
+  renderRooms();
   show('set');
 }
 const RANK = [[/^1 |ขออนุญาตดำเนินกิจกรรม/, 1], [/งานบุคคล|ขออนุญาตไปราชการ/, 3], [/การเงิน|ขอใช้งบไปราชการ/, 4], [/ทป03/, 5], [/ทป01/, 6], [/จ้าง/, 7], [/คำสั่ง/, 8], [/ผู้ปกครอง/, 9], [/ลงทะเบียน/, 10], [/ใบยืม/, 11]];
@@ -1178,7 +1260,8 @@ document.addEventListener('DOMContentLoaded', () => {
   $('#add-person').onclick = () => { S.people.push({ name: '', position: 'ครู', allow: true }); renderPeople(); };
   $('#t-night').onchange = applyNight;
   $('#t-place').addEventListener('input', mapLink); mapLink();
-  $('#t-src').addEventListener('change', () => { srcChanged(); travelCalc(); });
+  $('#t-src').addEventListener('change', () => { srcChanged(); travelCalc(); renderRooms(); });
+  $('#led-xlsx').onclick = () => exportRoomsXlsx().catch(e => { $('#led-room-table').insertAdjacentHTML('afterbegin', `<div class="note warn">${esc(e.message)}</div>`); });
   $('#t-car').addEventListener('change', () => { $('#t-driver-wrap').hidden = $('#t-tp03').hidden = $('#t-car').value !== 'gov'; if ($('#t-car').value !== 'gov') { $('#t-driver').value = ''; setDriver(); } });
   $('#t-driver').addEventListener('change', setDriver);
   ['#t-km', '#t-km_rate', '#t-src_used', '#t-start', '#t-end', '#t-a_rate', '#t-a_days', '#t-t_total', '#t-h_nights', '#t-h_rate', '#t-h_rooms', '#t-students', '#t-f_rate', '#t-r_total', '#t-src']

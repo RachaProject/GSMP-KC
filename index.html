@@ -6,7 +6,7 @@
 <title>GSMP-KC · ระบบเอกสารห้องเรียนพิเศษวิทย์–คณิต</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=30">
+<link rel="stylesheet" href="style.css?v=31">
 </head>
 <body>
 <header class="top">
@@ -292,6 +292,12 @@
       <p class="muted small">รายการในใบยืมดึงจากตารางค่าใช้จ่ายด้านบน ยกเว้นค่าจ้างเหมาบริการรถโดยสาร (จ่ายผ่านการจัดจ้าง ไม่อยู่ในใบยืม)</p>
     </div>
 
+    <div class="card" id="rooms-card">
+      <h2>ตัดงบรายห้อง</h2>
+      <p class="muted small">ระบบแบ่งยอดที่ขอใช้เข้าแต่ละห้องตามจำนวนนักเรียน (เศษบาทไปห้องที่มีเศษมากสุด) · ติ๊กออกถ้าห้องนั้นไม่ได้ใช้เงินครั้งนี้ · แก้จำนวนนักเรียนได้ถ้าไปไม่ครบ</p>
+      <div id="rooms-box"></div>
+    </div>
+
     <div class="card actions">
       <label class="chk"><input type="checkbox" id="set-record" checked> บันทึกลงบัญชีคุมงบ (สถานะ: ขออนุมัติ · กันยอดไว้)</label>
       <button class="btn" id="gen-set">ออกเอกสารทั้งชุด (ไฟล์เดียว เรียงตามลำดับยื่น)</button>
@@ -331,7 +337,12 @@
       <h1>บัญชีคุมงบ</h1>
       <div class="row gap"><div class="seg" id="led-level"></div><button class="btn ghost" id="reload">โหลดข้อมูลใหม่</button></div>
     </div>
+    <div class="seg" id="led-view"></div>
     <div id="led-summary"></div>
+    <div id="led-rooms" hidden>
+      <div class="row wrap gap"><div class="seg" id="led-room"></div><button class="btn ghost" id="led-xlsx">ดาวน์โหลด Excel (แบบบัญชีคุมเดิม)</button></div>
+      <div id="led-room-table"></div>
+    </div>
     <div id="led-admin" hidden>
       <h2 class="part">หลังบ้าน: จัดการรายการเบิก (เฉพาะผู้ดูแล)</h2>
       <div class="scroll card"><table class="tbl" id="pay-table"></table></div>
@@ -397,11 +408,11 @@
   </section>
 </main>
 
-<script src="config.js?v=30"></script>
+<script src="config.js?v=31"></script>
 <script src="lib/pizzip.min.js"></script>
 <script src="lib/docxtemplater.min.js"></script>
-<script src="lib/thai.js?v=30"></script>
-<script src="lib/merge.js?v=30"></script>
-<script src="app.js?v=30"></script>
+<script src="lib/thai.js?v=31"></script>
+<script src="lib/merge.js?v=31"></script>
+<script src="app.js?v=31"></script>
 </body>
 </html>
