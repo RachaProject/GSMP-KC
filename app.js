@@ -383,7 +383,7 @@ async function genTravel() {
   const src = S.data.activities.find(z => z[H.code] === $('#t-src').value);
   const items = [];
   if (x.aTotal) items.push({ name: `ค่าเบี้ยเลี้ยงครู (${x.aN} คน × ${x.aDays} วัน × ${Thai.money(x.aRate)} บาท)`, amount: x.aTotal });
-  if (x.tTotal) items.push({ name: n('#t-km') ? `ค่าน้ำมันเชื้อเพลิงรถยนต์ราชการ (${Thai.money(n('#t-km'))} กม. × 2 × ${Thai.money(n('#t-km_rate'))} บาท ปัดลงหลักร้อย)` : ($('#t-t_desc').value || 'ค่าพาหนะ'), amount: x.tTotal });
+  if (x.tTotal) items.push({ name: n('#t-km') ? `ค่าน้ำมันเชื้อเพลิงรถยนต์ราชการ (${Thai.money(n('#t-km'))} กม. × 2 × ${Thai.money(n('#t-km_rate'))} บาท) (ประมาณการ)` : ($('#t-t_desc').value || 'ค่าพาหนะ'), amount: x.tTotal });
   if (x.hTotal) items.push({ name: `ค่าที่พัก (${x.hRooms} ห้อง × ${x.hN} คืน × ${Thai.money(x.hRate)} บาท)`, amount: x.hTotal });
   if (x.fTotal) items.push({ name: `ค่าอาหารนักเรียน (${x.students} คน × ${Thai.money(x.fRate)} บาท)`, amount: x.fTotal });
   if (x.rTotal) items.push({ name: 'ค่าลงทะเบียน', amount: x.rTotal });
@@ -432,7 +432,7 @@ function mapLink() {
   $('#t-map').href = 'https://www.google.com/maps/dir/' + encodeURIComponent('โรงเรียนกุดชุมวิทยาคม') + '/' + encodeURIComponent(to || '');
 }
 function fuelDesc() {
-  if (n('#t-km')) return `${$('#t-t_desc').value || 'ค่าน้ำมันเชื้อเพลิงรถยนต์ราชการ'} ระยะทาง ${Thai.money(n('#t-km'))} กม. × 2 × ${Thai.money(n('#t-km_rate'))} บาท`;
+  if (n('#t-km')) return `${$('#t-t_desc').value || 'ค่าน้ำมันเชื้อเพลิงรถยนต์ราชการ'} ระยะทาง ${Thai.money(n('#t-km'))} กม. × 2 × ${Thai.money(n('#t-km_rate'))} บาท (ประมาณการ)`;
   return $('#t-t_desc').value || '-';
 }
 const safeName = s => s.replace(/[^\p{L}\p{M}\p{N}\s._-]/gu, '');
