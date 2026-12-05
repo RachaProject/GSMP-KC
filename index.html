@@ -6,7 +6,7 @@
 <title>GSMP-KC · ระบบเอกสารห้องเรียนพิเศษวิทย์–คณิต</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=23">
+<link rel="stylesheet" href="style.css?v=26">
 </head>
 <body>
 <header class="top">
@@ -41,11 +41,50 @@
   </section>
 
   <!-- ฟอร์มออกเอกสาร -->
-  <section id="view-form" class="view" hidden>
+  <section id="view-set" class="view" hidden>
     <button class="link" data-back>← กลับไปเลือกกิจกรรม</button>
-    <div id="form-head"></div>
+    <div id="set-head"></div>
 
     <div class="card">
+      <h2>1. ลักษณะงาน</h2>
+      <div class="seg" id="set-mode" role="radiogroup" aria-label="ลักษณะงาน">
+        <button data-mode="contest">นำนักเรียนไปแข่งขัน</button>
+        <button data-mode="school">โครงการในโรงเรียน</button>
+        <button data-mode="camp">ค่าย/โครงการนอกโรงเรียน</button>
+      </div>
+      <p class="muted small" id="set-mode-note"></p>
+    </div>
+
+    <div class="card">
+      <h2>2. ข้อมูลงาน (ใช้ทุกฉบับ)</h2>
+      <div class="fields">
+        <label class="wide">ชื่องาน <input id="c-event" placeholder="เช่น การแข่งขันทักษะคณิตศาสตร์ ระดับภาค / ค่ายปฏิบัติการนิติวิทยาศาสตร์"></label>
+        <label class="wide">สถานที่ <input id="c-place" placeholder="เช่น มหาวิทยาลัยอุบลราชธานี อำเภอวารินชำราบ จังหวัดอุบลราชธานี"></label>
+        <label>วันเริ่ม <input id="c-start" type="date"></label>
+        <label>วันสิ้นสุด (วันเดียวเว้นได้) <input id="c-end" type="date"></label>
+        <label class="wide">วัตถุประสงค์ (ประโยคสั้น) <input id="c-purpose" placeholder="เช่น เพื่อพัฒนาศักยภาพนักเรียนและส่งเสริมความเป็นเลิศทางวิชาการ"></label>
+      </div>
+    </div>
+    <div hidden>
+      <div id="form-head"></div><div id="travel-head"></div><div id="student-head"></div>
+      <input type="checkbox" id="f-record"><input type="checkbox" id="t-record">
+      <button id="gen-approval"></button><button id="gen-travel"></button><button id="gen-student"></button>
+      <div id="gen-msg"></div><div id="travel-msg"></div><div id="student-msg"></div>
+    </div>
+    <div class="card" hidden>
+      <h2>ก. ข้อมูลงาน</h2>
+      <div class="fields">
+        <label>ลักษณะงาน <select id="s-kind"><option value="camp">ค่าย/ทัศนศึกษา ค้างคืน</option><option value="contest">พานักเรียนไปแข่งขัน</option><option value="school">จัดในโรงเรียน</option></select></label>
+        <label class="wide">ชื่องาน (ใช้ในทุกฉบับ) <input id="s-event" placeholder="เช่น ค่ายปฏิบัติการนิติวิทยาศาสตร์ / การแข่งขันทักษะคณิตศาสตร์ ระดับภาค"></label>
+        <label class="wide">สถานที่ <input id="s-place" placeholder="เช่น โรงแรมภูวิว รีสอร์ท อำเภอปากช่อง จังหวัดนครราชสีมา"></label>
+        <label>วันเริ่ม <input id="s-start" type="date"></label>
+        <label>วันสิ้นสุด <input id="s-end" type="date"></label>
+        <label class="wide">วัตถุประสงค์ (ประโยคสั้น ใช้ในคำสั่งและหนังสือผู้ปกครอง) <input id="s-purpose" placeholder="เช่น เพื่อให้นักเรียนได้บูรณาการการเรียนรู้และนำเอาเรื่องราวทางสาขาต่าง ๆ ของนิติวิทยาศาสตร์มาสะท้อนผ่านกิจกรรม"></label>
+      </div>
+    </div>
+
+    <h2 class="part">ขอใช้โครงการ</h2>
+    <div data-modes="contest school camp" class="card">
       <h2>ก. ข้อมูลบันทึกข้อความ</h2>
       <div class="fields">
         <label>เลขที่หนังสือ <input id="f-doc_no" placeholder="เว้นว่างได้"></label>
@@ -63,8 +102,7 @@
         <label>ใช้ไปแล้ว (บาท) <input id="f-plan_used" inputmode="decimal" placeholder="ระบบเติมจากบัญชีคุม แก้ได้"></label>
       </div>
     </div>
-
-    <div class="card">
+    <div data-modes="contest school camp" class="card">
       <h2>ข. ประมาณการค่าใช้จ่ายแนบท้าย</h2>
       <div id="est-box"></div>
       <div class="scroll">
@@ -77,8 +115,7 @@
       <button class="btn ghost" id="add-item">+ เพิ่มรายการ</button>
       <div id="budget-check" class="note"></div>
     </div>
-
-    <div class="card">
+    <div data-modes="contest school camp" class="card">
       <h2>ค. ผู้ตรวจชุดเบิก</h2>
       <div class="fields">
         <label>คนที่ 1 <select id="f-checker1"></select></label>
@@ -87,31 +124,8 @@
       </div>
     </div>
 
-    <div class="card">
-      <h2>ใบยืมเงิน</h2>
-      <div class="fields">
-        <label class="chk"><input type="checkbox" id="f-loan"> ออกใบยืม (บันทึกขออนุมัติยืมเงิน + สัญญายืม)</label>
-        <label>ผู้ยืม (ครูคนใดก็ได้) <select id="f-borrower"></select></label>
-        <label>ตำแหน่งผู้ยืม <input id="f-borrower_pos" value="ครู"></label>
-        <label>ส่งใช้ภายใน (วัน) <input id="f-due_days" inputmode="numeric"></label>
-      </div>
-      <p class="muted small">รายการในใบยืมดึงจากตารางค่าใช้จ่ายด้านบน ยกเว้นค่าจ้างเหมาบริการรถโดยสาร (จ่ายผ่านการจัดจ้าง ไม่อยู่ในใบยืม)</p>
-    </div>
-
-    <div class="card actions">
-      <label class="chk"><input type="checkbox" id="f-record" checked> บันทึกลงบัญชีคุมงบ (สถานะ: ขออนุมัติ · กันยอดไว้)</label>
-      <button class="btn" id="gen-approval">ออกบันทึกขออนุญาตดำเนินกิจกรรม (.docx)</button>
-      <div id="gen-msg" class="note"></div>
-    </div>
-  </section>
-
-
-  <!-- ไปราชการ: ขออนุญาตไปราชการ (งานบุคคล) + ขอใช้งบประมาณเพื่อไปราชการ (งานการเงิน) -->
-  <section id="view-travel" class="view" hidden>
-    <button class="link" data-back>← กลับไปเลือกกิจกรรม</button>
-    <div id="travel-head"></div>
-
-    <div class="card">
+    <h2 class="part" data-modes="contest camp">ไปราชการ</h2>
+    <div data-modes="contest camp" class="card">
       <h2>ก. ผู้ขอและเรื่องที่ไปราชการ</h2>
       <div class="fields">
         <label>ผู้ขอ <select id="t-req"></select></label>
@@ -127,18 +141,16 @@
         <label class="chk"><input type="checkbox" id="t-night"> ค้างคืน (เพิ่มรองฯ สุกัญญาเป็นคนแรก)</label>
       </div>
     </div>
-
-    <div class="card">
+    <div data-modes="contest camp" class="card">
       <h2>ข. รายชื่อผู้ไปราชการ (ด้านหลังบันทึก)</h2>
       <div class="scroll"><table class="tbl" id="people"><thead><tr><th>ที่</th><th>ชื่อ-สกุล</th><th>ตำแหน่ง</th><th>เบิกเบี้ยเลี้ยง</th><th></th></tr></thead><tbody></tbody></table></div>
       <div class="row wrap gap"><button class="btn ghost" id="add-person">+ เพิ่มคน</button>
       <label class="chk">จำนวนนักเรียน <input id="t-students" inputmode="numeric" style="width:100px" value="0"></label></div>
-      <details style="margin-top:8px"><summary class="small">รายชื่อนักเรียน (แนบท้ายบันทึกไปราชการทั้ง 2 ฉบับ · ใช้ร่วมกับหน้าคำสั่ง/ใบลงทะเบียน)</summary>
+      <details hidden style="margin-top:8px"><summary class="small">รายชื่อนักเรียน (แนบท้ายบันทึกไปราชการทั้ง 2 ฉบับ · ใช้ร่วมกับหน้าคำสั่ง/ใบลงทะเบียน)</summary>
         <p class="muted small">บรรทัดละคน: รหัสประจำตัว ชื่อ-สกุล ชั้น เช่น <code>17412 นายสมชาย ใจดี 4/1</code> · ไม่เก็บในเว็บ</p>
         <textarea id="t-stlist" rows="6" style="width:100%;font:inherit;padding:10px;border:1px solid #C9D0CC;border-radius:8px"></textarea></details>
     </div>
-
-    <div class="card">
+    <div data-modes="contest camp" class="card">
       <h2>ค. ขอใช้งบประมาณ</h2>
       <div class="fields">
         <label>เบี้ยเลี้ยง (บาท/วัน/คน) <input id="t-a_rate" value="240" inputmode="decimal"></label>
@@ -161,8 +173,7 @@
       </div>
       <div id="t-sum" class="note"></div>
     </div>
-
-    <div class="card" id="t-tp03">
+    <div data-modes="contest camp" class="card" id="t-tp03">
       <h2>ง. ขอใช้รถยนต์ราชการ (ทป.03 ส่งงานยานพาหนะ)</h2>
       <div class="fields">
         <label>นักเรียนที่นั่งรถราชการ (คน) <input id="t-car_students" inputmode="numeric" value="0"></label>
@@ -177,7 +188,81 @@
       <p class="muted small">ช่องเลือกรถและพนักงานขับรถในแบบ ทป.03 เว้นไว้ให้งานยานพาหนะติ๊กเอง</p>
     </div>
 
-    <div class="card">
+    <h2 class="part" data-modes="school">สถานที่ · อาหาร</h2>
+    <div data-modes="school" class="card">
+      <h2>ทป.01 ขอใช้สถานที่ (ยื่นล่วงหน้า 3 วันทำการ)</h2>
+      <div class="fields">
+        <label>สถานที่ในโรงเรียน <select id="p-venue"><option value="">— ไม่ขอใช้สถานที่ —</option><option value="0">หอประชุมจามจุรี</option><option value="1">อาคารกีฬาเอนกประสงค์ (โดมส้ม)</option><option value="2">ห้องประชุมมรกตโสภิณ ชั้น 2</option><option value="3">อาคารกีฬาเอนกประสงค์ (โดมเขียว)</option><option value="4">ห้องเกียรติยศ 1</option><option value="5">ห้องเกียรติยศ 2</option><option value="6">ห้องสมุดเสียง</option><option value="7">ห้องคอมอัจฉริยะ</option><option value="8">ห้องบูรณาการ</option><option value="other">อื่น ๆ (ระบุ)</option></select></label>
+        <label>อื่น ๆ (ระบุ) <input id="p-other"></label>
+        <label>เวลาเริ่ม <input id="p-stime" placeholder="08.30 น."></label>
+        <label>ถึงเวลา <input id="p-etime" placeholder="16.30 น."></label>
+        <label>ผู้เข้าร่วม (คน) <input id="p-people" inputmode="numeric"></label>
+        <label class="chk"><input type="checkbox" id="p-sound"> เครื่องขยายเสียง</label>
+        <label class="chk"><input type="checkbox" id="p-proj"> โปรเจกเตอร์</label>
+        <label>โต๊ะ (ตัว) <input id="p-tables" inputmode="numeric"></label>
+        <label>เก้าอี้ (ตัว) <input id="p-chairs" inputmode="numeric"></label>
+        <label class="chk"><input type="checkbox" id="p-sofa"> โซฟา</label>
+        <label>ชุดเบรก (ชุด) <input id="p-breaks" inputmode="numeric"></label>
+        <label>อุปกรณ์อื่น ๆ <input id="p-eother"></label>
+        <label class="chk"><input type="checkbox" id="p-plan"> แนบผังการจัดกิจกรรม</label>
+      </div>
+      <div id="p-warn" class="note"></div>
+    </div>
+    <div data-modes="school camp contest" class="card">
+      <h2>จ้างทำอาหาร (ยืมเงินสำรองจ่าย)</h2>
+      <label class="chk"><input type="checkbox" id="h-food"> ออกบันทึกขออนุมัติซื้อ/จ้าง โดยยืมเงินสำรองจ่ายทำอาหาร/อาหารว่างและเครื่องดื่ม + ใบส่งมอบ + ใบตรวจรับ</label>
+      <p class="muted small">ยอดเงินรวมจากรายการ "ค่าอาหาร/อาหารว่าง" ในตารางค่าใช้จ่าย · ผู้เบิกคือผู้ยืมเงิน · กรรมการตรวจรับใช้ผู้ตรวจชุดเบิก 1–3</p>
+      <div id="h-sum" class="muted small"></div>
+    </div>
+
+    <h2 class="part">นักเรียน · คำสั่ง · ผู้ปกครอง · ลงทะเบียน</h2>
+    <div data-modes="contest school camp" class="card">
+      <h2>ข. รายชื่อนักเรียน</h2>
+      <p class="muted small">วางรายชื่อบรรทัดละคน: รหัสประจำตัว ชื่อ-สกุล ชั้น (เช่น <code>17412 นายสมชาย ใจดี 4/1</code>) หรือดึงจากแท็บ "นักเรียน" ในชีต รายชื่อไม่ถูกเก็บในเว็บ</p>
+      <div class="row wrap gap"><input id="s-classes" placeholder="ห้องที่จะดึง เช่น 4/1, 5/1, 6/1" style="max-width:320px"><button class="btn ghost" id="s-pull">ดึงจากชีต</button></div>
+      <textarea id="s-students" rows="8" style="width:100%;margin-top:8px;font:inherit;padding:10px;border:1px solid #C9D0CC;border-radius:8px"></textarea>
+      <div id="s-count" class="muted small"></div>
+    </div>
+    <div data-modes="contest school camp" class="card">
+      <h2>ค. คำสั่งแต่งตั้ง (เลขที่คำสั่งเขียนเองภายหลังได้)</h2>
+      <div class="fields">
+        <label>ลงวันที่ (สั่ง ณ วันที่) <input id="s-order_date" type="date"></label>
+        <label>เลขที่คำสั่ง <input id="s-order_no" placeholder="เว้นว่างได้"></label>
+        <label class="wide">เรื่อง <input id="s-subject"></label>
+        <label class="wide">ย่อหน้าแรก (ระบบเขียนให้ แก้ได้) <textarea id="s-intro" rows="4" style="font:inherit;padding:10px;border:1px solid #C9D0CC;border-radius:8px"></textarea></label>
+        <label class="chk"><input type="checkbox" id="s-attach" checked> แนบบัญชีรายชื่อนักเรียนท้ายคำสั่ง</label>
+      </div>
+      <p class="muted small">คณะกรรมการ: บรรทัดละคน รูปแบบ <code>ชื่อ-สกุล | ตำแหน่ง | หน้าที่ในคณะ</code> · หน้าที่: บรรทัดละข้อ · <code>[งาน]</code> ระบบแทนด้วย ชื่องาน ณ สถานที่ ระหว่างวันที่</p>
+      <div id="s-groups"></div>
+      <button class="btn ghost" id="s-add-group">+ เพิ่มคณะกรรมการ</button>
+    </div>
+    <div data-modes="contest school camp" class="card">
+      <h2>หนังสือขออนุญาตผู้ปกครอง (แผ่นเดียว ใช้ได้ทุกคน)</h2>
+      <label class="chk" id="s-need-parent-wrap"><input type="checkbox" id="s-need-parent"> ต้องขออนุญาตผู้ปกครอง (จัดวันหยุด / ค้างคืน / เลยเวลาราชการ)</label>
+      <div class="fields">
+        <label>ที่ ศธ 04336.74/ <input id="s-letter_no" placeholder="เช่น ว716 (เว้นว่างได้)"></label>
+        <label>ลงวันที่ <input id="s-letter_date" type="date"></label>
+        <label class="wide">เนื้อความ (ระบบเขียนให้ แก้ได้) <textarea id="s-pbody" rows="4" style="font:inherit;padding:10px;border:1px solid #C9D0CC;border-radius:8px"></textarea></label>
+        <label class="wide">ครูผู้รับผิดชอบโครงการ (ชื่อ และเบอร์โทร) <input id="s-contacts" placeholder="เช่น นายรชา องอาจ 095-6623216, นายสมศักดิ์ น้ำทอง 083-4093841"></label>
+      </div>
+    </div>
+    <div data-modes="contest school camp" class="card">
+      <h2>แบบลงทะเบียน (30 คนต่อหน้า แยกห้อง)</h2>
+      <div id="s-supervisors" class="fields"></div>
+    </div>
+
+    <h2 class="part">ใบยืม</h2>
+    <div data-modes="contest school camp" class="card">
+      <h2>ใบยืมเงิน</h2>
+      <div class="fields">
+        <label class="chk"><input type="checkbox" id="f-loan"> ออกใบยืม (บันทึกขออนุมัติยืมเงิน + สัญญายืม)</label>
+        <label>ผู้ยืม (ครูคนใดก็ได้) <select id="f-borrower"></select></label>
+        <label>ตำแหน่งผู้ยืม <input id="f-borrower_pos" value="ครู"></label>
+        <label>ส่งใช้ภายใน (วัน) <input id="f-due_days" inputmode="numeric"></label>
+      </div>
+      <p class="muted small">รายการในใบยืมดึงจากตารางค่าใช้จ่ายด้านบน ยกเว้นค่าจ้างเหมาบริการรถโดยสาร (จ่ายผ่านการจัดจ้าง ไม่อยู่ในใบยืม)</p>
+    </div>
+    <div data-modes="contest camp" class="card">
       <h2>ใบยืมเงิน</h2>
       <div class="fields">
         <label class="chk"><input type="checkbox" id="t-loan"> ออกใบยืม (บันทึกขออนุมัติยืมเงิน + สัญญายืม)</label>
@@ -188,7 +273,28 @@
       <p class="muted small">รายการในใบยืมดึงจากตารางค่าใช้จ่ายด้านบน ยกเว้นค่าจ้างเหมาบริการรถโดยสาร (จ่ายผ่านการจัดจ้าง ไม่อยู่ในใบยืม)</p>
     </div>
 
+    <div class="card actions">
+      <label class="chk"><input type="checkbox" id="set-record" checked> บันทึกลงบัญชีคุมงบ (สถานะ: ขออนุมัติ · กันยอดไว้)</label>
+      <button class="btn" id="gen-set">ออกเอกสารทั้งชุด (ไฟล์เดียว เรียงตามลำดับยื่น)</button>
+      <div id="set-msg" class="note"></div>
+    </div>
+
+    <h2 class="part">หลังจบงาน</h2>
     <div class="card">
+      <h2>ส่งใช้เงินยืม</h2>
+      <div class="fields">
+        <label>สัญญายืมเลขที่ <input id="r-loan_no" placeholder="เว้นว่างได้"></label>
+        <label>สัญญายืมลงวันที่ <input id="r-loan_date" placeholder="เว้นว่างได้"></label>
+        <label>ใบสำคัญรับเงิน (บาท) <input id="r-1" inputmode="decimal"></label>
+        <label>ใบเสร็จรับเงิน (บาท) <input id="r-2" inputmode="decimal"></label>
+        <label>บิลเงินสด (บาท) <input id="r-3" inputmode="decimal"></label>
+        <label>ใบเบิกค่าใช้จ่ายเดินทางไปราชการ (บาท) <input id="r-4" inputmode="decimal"></label>
+        <label>เงินสดคืน (บาท) <input id="r-5" inputmode="decimal"></label>
+      </div>
+      <button class="btn ghost" id="gen-repay">ออกบันทึกส่งใช้เงินยืม (.docx)</button>
+      <div id="repay-msg" class="note"></div>
+    </div>
+    <div data-modes="contest camp" class="card">
       <h2>รายงานการเดินทางไปราชการ (ทำหลังกลับ · แบบ 8708)</h2>
       <div class="fields">
         <label>คำสั่งไปราชการที่ (จากงานบุคคล) <input id="t-order_no" placeholder="เช่น 409/2569"></label>
@@ -204,81 +310,26 @@
       <button class="btn ghost" id="gen-report">ออกรายงานไปราชการ (.docx)</button>
       <div id="report-msg" class="note"></div>
     </div>
-
-    <div class="card actions">
-      <label class="chk"><input type="checkbox" id="t-record" checked> บันทึกลงบัญชีคุมงบ (สถานะ: ขออนุมัติ · กันยอดไว้)</label>
-      <button class="btn" id="gen-travel">ออกบันทึกขออนุญาตไปราชการ + ขอใช้งบประมาณเพื่อไปราชการ (.docx)</button>
-      <div id="travel-msg" class="note"></div>
-    </div>
   </section>
 
-  <!-- เอกสารนักเรียน: คำสั่ง · หนังสือผู้ปกครอง · ใบลงทะเบียน -->
-  <section id="view-student" class="view" hidden>
-    <button class="link" data-back>← กลับไปเลือกกิจกรรม</button>
-    <div id="student-head"></div>
 
-    <div class="card">
-      <h2>ก. ข้อมูลงาน</h2>
-      <div class="fields">
-        <label>ลักษณะงาน <select id="s-kind"><option value="camp">ค่าย/ทัศนศึกษา ค้างคืน</option><option value="contest">พานักเรียนไปแข่งขัน</option><option value="school">จัดในโรงเรียน</option></select></label>
-        <label class="wide">ชื่องาน (ใช้ในทุกฉบับ) <input id="s-event" placeholder="เช่น ค่ายปฏิบัติการนิติวิทยาศาสตร์ / การแข่งขันทักษะคณิตศาสตร์ ระดับภาค"></label>
-        <label class="wide">สถานที่ <input id="s-place" placeholder="เช่น โรงแรมภูวิว รีสอร์ท อำเภอปากช่อง จังหวัดนครราชสีมา"></label>
-        <label>วันเริ่ม <input id="s-start" type="date"></label>
-        <label>วันสิ้นสุด <input id="s-end" type="date"></label>
-        <label class="wide">วัตถุประสงค์ (ประโยคสั้น ใช้ในคำสั่งและหนังสือผู้ปกครอง) <input id="s-purpose" placeholder="เช่น เพื่อให้นักเรียนได้บูรณาการการเรียนรู้และนำเอาเรื่องราวทางสาขาต่าง ๆ ของนิติวิทยาศาสตร์มาสะท้อนผ่านกิจกรรม"></label>
-      </div>
-    </div>
+  
 
-    <div class="card">
-      <h2>ข. รายชื่อนักเรียน</h2>
-      <p class="muted small">วางรายชื่อบรรทัดละคน: รหัสประจำตัว ชื่อ-สกุล ชั้น (เช่น <code>17412 นายสมชาย ใจดี 4/1</code>) หรือดึงจากแท็บ "นักเรียน" ในชีต รายชื่อไม่ถูกเก็บในเว็บ</p>
-      <div class="row wrap gap"><input id="s-classes" placeholder="ห้องที่จะดึง เช่น 4/1, 5/1, 6/1" style="max-width:320px"><button class="btn ghost" id="s-pull">ดึงจากชีต</button></div>
-      <textarea id="s-students" rows="8" style="width:100%;margin-top:8px;font:inherit;padding:10px;border:1px solid #C9D0CC;border-radius:8px"></textarea>
-      <div id="s-count" class="muted small"></div>
-    </div>
 
-    <div class="card">
-      <h2>ค. คำสั่งแต่งตั้ง (เลขที่คำสั่งเขียนเองภายหลังได้)</h2>
-      <div class="fields">
-        <label>ลงวันที่ (สั่ง ณ วันที่) <input id="s-order_date" type="date"></label>
-        <label>เลขที่คำสั่ง <input id="s-order_no" placeholder="เว้นว่างได้"></label>
-        <label class="wide">เรื่อง <input id="s-subject"></label>
-        <label class="wide">ย่อหน้าแรก (ระบบเขียนให้ แก้ได้) <textarea id="s-intro" rows="4" style="font:inherit;padding:10px;border:1px solid #C9D0CC;border-radius:8px"></textarea></label>
-        <label class="chk"><input type="checkbox" id="s-attach" checked> แนบบัญชีรายชื่อนักเรียนท้ายคำสั่ง</label>
-      </div>
-      <p class="muted small">คณะกรรมการ: บรรทัดละคน รูปแบบ <code>ชื่อ-สกุล | ตำแหน่ง | หน้าที่ในคณะ</code> · หน้าที่: บรรทัดละข้อ · <code>[งาน]</code> ระบบแทนด้วย ชื่องาน ณ สถานที่ ระหว่างวันที่</p>
-      <div id="s-groups"></div>
-      <button class="btn ghost" id="s-add-group">+ เพิ่มคณะกรรมการ</button>
-    </div>
+  
 
-    <div class="card">
-      <h2>ง. หนังสือขออนุญาตผู้ปกครอง (ออกคนละ 1 หน้า พร้อมชื่อนักเรียน)</h2>
-      <div class="fields">
-        <label>ที่ ศธ 04336.74/ <input id="s-letter_no" placeholder="เช่น ว716 (เว้นว่างได้)"></label>
-        <label>ลงวันที่ <input id="s-letter_date" type="date"></label>
-        <label class="wide">เนื้อความ (ระบบเขียนให้ แก้ได้) <textarea id="s-pbody" rows="4" style="font:inherit;padding:10px;border:1px solid #C9D0CC;border-radius:8px"></textarea></label>
-        <label class="wide">ครูผู้รับผิดชอบโครงการ (ชื่อ และเบอร์โทร) <input id="s-contacts" placeholder="เช่น นายรชา องอาจ 095-6623216, นายสมศักดิ์ น้ำทอง 083-4093841"></label>
-      </div>
-    </div>
-
-    <div class="card">
-      <h2>จ. แบบลงทะเบียน (30 คนต่อหน้า แยกห้อง)</h2>
-      <div id="s-supervisors" class="fields"></div>
-    </div>
-
-    <div class="card actions">
-      <button class="btn" id="gen-student">ออกคำสั่ง + หนังสือผู้ปกครอง + แบบลงทะเบียน (.docx)</button>
-      <div id="student-msg" class="note"></div>
-    </div>
-  </section>
 
   <!-- บัญชีคุมงบ -->
   <section id="view-ledger" class="view" hidden>
     <div class="row wrap gap between">
-      <h1>ทะเบียนการเบิกจ่าย</h1>
-      <button class="btn ghost" id="reload">โหลดข้อมูลใหม่</button>
+      <h1>บัญชีคุมงบ</h1>
+      <div class="row gap"><div class="seg" id="led-level"></div><button class="btn ghost" id="reload">โหลดข้อมูลใหม่</button></div>
     </div>
-    <div class="scroll card"><table class="tbl" id="pay-table"></table></div>
+    <div id="led-summary"></div>
+    <div id="led-admin" hidden>
+      <h2 class="part">หลังบ้าน: จัดการรายการเบิก (เฉพาะผู้ดูแล)</h2>
+      <div class="scroll card"><table class="tbl" id="pay-table"></table></div>
+    </div>
   </section>
 
   <!-- ตั้งค่า -->
@@ -300,6 +351,7 @@
       <div class="fields">
         <label class="wide">URL ของ Apps Script <input id="s-url" placeholder="https://script.google.com/macros/s/.../exec"></label>
         <label>รหัสลับ (KEY) <input id="s-key" type="password"></label>
+        <label>รหัสผู้ดูแล (เฉพาะหัวหน้าวิชาการ/หัวหน้าห้องเรียนพิเศษ) <input id="s-admin" type="password" placeholder="เว้นว่างได้"></label>
       </div>
       <button class="btn" id="s-save">บันทึกและทดสอบ</button>
       <div id="s-msg" class="note"></div>
@@ -309,7 +361,8 @@
 
 <script src="lib/pizzip.min.js"></script>
 <script src="lib/docxtemplater.min.js"></script>
-<script src="lib/thai.js?v=23"></script>
-<script src="app.js?v=23"></script>
+<script src="lib/thai.js?v=26"></script>
+<script src="lib/merge.js?v=26"></script>
+<script src="app.js?v=26"></script>
 </body>
 </html>

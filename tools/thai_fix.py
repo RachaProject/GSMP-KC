@@ -33,13 +33,19 @@ def fix_xml(x):
     return re.sub(r'(<w:t(?: [^>]*)?>)(.*?)(</w:t>)', lambda m: m.group(1) + fix_text(m.group(2)) + m.group(3), x, flags=re.S)
 src, dst = sys.argv[1], sys.argv[2]
 zi = zipfile.ZipFile(src); zo = zipfile.ZipFile(dst + '.tmp', 'w', zipfile.ZIP_DEFLATED)
-for n in zi.namelist():
+for n in [x for x in zi.namelist() if not x.endswith('/')]:
     d = zi.read(n)
     if re.match(r'word/(document|header\d*|footer\d*)\.xml$', n): d = fix_xml(d.decode()).encode()
     if n == 'word/settings.xml':
         s = d.decode()
         if 'hideSpellingErrors' not in s:
-            s = re.sub(r'(<w:settings[^>]*>)', r'\1<w:hideSpellingErrors/><w:hideGrammaticalErrors/>', s, count=1)
+            # ลำดับตาม schema: หลัง displayBackgroundShape/zoom ก่อน evenAndOddHeaders/defaultTabStop/compat
+            if '<w:displayBackgroundShape/>' in s:
+                s = s.replace('<w:displayBackgroundShape/>', '<w:displayBackgroundShape/><w:hideSpellingErrors/><w:hideGrammaticalErrors/>', 1)
+            elif re.search(r'<w:zoom[^>]*/>', s):
+                s = re.sub(r'(<w:zoom[^>]*/>)', r'\1<w:hideSpellingErrors/><w:hideGrammaticalErrors/>', s, count=1)
+            else:
+                s = re.sub(r'(<w:settings[^>]*>)', r'\1<w:hideSpellingErrors/><w:hideGrammaticalErrors/>', s, count=1)
         d = s.encode()
     zo.writestr(n, d)
 zo.close(); shutil.move(dst + '.tmp', dst)

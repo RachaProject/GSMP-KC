@@ -76,3 +76,5 @@ input,select{font:inherit;font-weight:400;padding:9px 11px;border:1px solid #C9D
 .grp{border:1px solid var(--line);border-radius:12px;padding:10px;margin:10px 0}
 .grp textarea{width:100%;font:inherit;padding:8px;border:1px solid #C9D0CC;border-radius:8px}
 .grp .row{align-items:center}
+
+.part{font-size:17px;margin:22px 4px 6px;color:var(--g)}

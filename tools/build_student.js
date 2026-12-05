@@ -1,7 +1,7 @@
 // แม่แบบเอกสารฝั่งนักเรียน: คำสั่งแต่งตั้งคณะกรรมการ/ควบคุมดูแลนักเรียน, หนังสือขออนุญาตผู้ปกครอง, แบบลงทะเบียน
 // ใช้: node build_student.js <โฟลเดอร์ปลายทาง>   (ได้ order_raw.docx parent_raw.docx register_raw.docx แล้วผ่าน thai_fix.py)
 const fs = require('fs');
-const { Document, Packer, Paragraph, TextRun, ImageRun, Table, TableRow, TableCell, WidthType, AlignmentType, BorderStyle, TabStopType, PageBreak, VerticalAlign, HeightRule } = require('docx');
+const { Document, Packer, Paragraph, TextRun, ImageRun, Table, TableRow, TableCell, WidthType, AlignmentType, BorderStyle, TabStopType, PageBreak, VerticalAlign, HeightRule, Header, PageNumber } = require('docx');
 const F = 'TH SarabunPSK';
 const cm = c => Math.round(c * 567);
 const r = (text, o = {}) => new TextRun({ text, font: { ascii: F, hAnsi: F, eastAsia: F, cs: F }, size: (o.size || 16) * 2, sizeComplexScript: (o.size || 16) * 2, bold: !!o.bold, boldComplexScript: !!o.bold });
@@ -41,7 +41,7 @@ const save = (name, doc) => Packer.toBuffer(doc).then(b => fs.writeFileSync(`${o
     new TableRow({ cantSplit: true, children: [scell('{#students}{no}', scol[0], { align: C }), scell('{sid}', scol[1], { align: C }), scell('{name}', scol[2]), scell('{cls}{/students}', scol[3], { align: C })] }),
   ] });
   const kids = [
-    P(garuda(70), { align: C }),
+    P(garuda(113), { align: C }),
     P(r('คำสั่งโรงเรียนกุดชุมวิทยาคม', { bold: true }), { align: C, before: 60 }),
     P(r('ที่ {order_no}/{year}', { bold: true }), { align: C }),
     P(r('เรื่อง {subject}', { bold: true }), { align: C }),
@@ -53,16 +53,16 @@ const save = (name, doc) => Packer.toBuffer(doc).then(b => fs.writeFileSync(`${o
     members,
     duties,
     P(r('{/groups}')),
-    body(r('ทั้งนี้ให้คณะกรรมการที่ได้รับการแต่งตั้งปฏิบัติหน้าที่ที่ได้รับมอบหมายให้สำเร็จลุล่วงไปด้วยดีบังเกิดผลดีต่อโรงเรียนและทางราชการ'), { indent: { firstLine: cm(2.5) }, before: 120 }),
-    P(r('สั่ง ณ วันที่ {day} {month} พ.ศ. {year}'), { align: C, before: 240 }),
-    P(r('({sig_director})'), { align: C, before: 720 }),
+    body(r('ทั้งนี้ให้คณะกรรมการที่ได้รับการแต่งตั้งปฏิบัติหน้าที่ที่ได้รับมอบหมายให้สำเร็จลุล่วงไปด้วยดีบังเกิดผลดีต่อโรงเรียนและทางราชการ'), { indent: { firstLine: cm(2.5) }, before: 120, keepNext: true }),
+    P(r('สั่ง ณ วันที่ {day} {month} พ.ศ. {year}'), { align: C, before: 160, keepNext: true }),
+    P(r('({sig_director})'), { align: C, before: 600, keepNext: true }),
     P(r('{director_title}'), { align: C }),
     P([r('{#has_students}'), new PageBreak(), r('บัญชีรายชื่อนักเรียนแนบท้ายคำสั่งโรงเรียนกุดชุมวิทยาคม ที่ {order_no}/{year}', { bold: true })], { align: C }),
     P(r('{event} จำนวน {student_count} คน'), { align: C, after: 120 }),
     students,
     P(r('{/has_students}')),
   ];
-  save('order_raw.docx', new Document({ styles, sections: [{ properties: { page: { size: A4, margin: { top: cm(2), bottom: cm(2), left: cm(3), right: cm(2) } } }, children: kids }] }));
+  save('order_raw.docx', new Document({ styles, sections: [{ properties: { titlePage: true, page: { pageNumbers: { start: 1 }, size: A4, margin: { top: cm(2), bottom: cm(2), left: cm(3), right: cm(2), header: cm(1) } } }, headers: { first: new Header({ children: [P(r(''))] }), default: new Header({ children: [P([r('- '), new TextRun({ children: [PageNumber.CURRENT], font: { ascii: F, hAnsi: F, cs: F }, size: 32, sizeComplexScript: 32 }), r(' -')], { align: C })] }) }, children: kids }] }));
 }
 
 // ---------- 2) หนังสือขออนุญาตผู้ปกครอง (แผ่นเดียว ใช้ได้ทุกคน ส่งคืนทั้งแผ่น) ----------
@@ -70,11 +70,11 @@ const save = (name, doc) => Packer.toBuffer(doc).then(b => fs.writeFileSync(`${o
   const TAB = [{ type: TabStopType.LEFT, position: cm(1.5) }];
   const sig = (t, o = {}) => P(r(t), { align: C, indent: { left: cm(7) }, before: o.before || 0 });
   const kids = [
-    P(garuda(52), { align: C }),
+    P(garuda(113), { align: C }),
     P([r('ที่ ศธ 04336.74/{letter_no}'), r('\tโรงเรียนกุดชุมวิทยาคม')], { tabs: [{ type: TabStopType.LEFT, position: cm(11) }] }),
     P(r('\tตำบลกุดชุม อำเภอกุดชุม'), { tabs: [{ type: TabStopType.LEFT, position: cm(11) }] }),
     P(r('\tจังหวัดยโสธร 35140'), { tabs: [{ type: TabStopType.LEFT, position: cm(11) }] }),
-    P(r('{l_day} {l_month} {l_year}'), { indent: { left: cm(8.5) }, before: 60, after: 60 }),
+    P(r('{l_day} {l_month} {l_year}'), { align: C, indent: { left: cm(7) }, before: 40, after: 40 }),
     P([r('เรื่อง\t'), r('{subject}')], { tabs: TAB, indent: { left: cm(1.5), hanging: cm(1.5) } }),
     P([r('เรียน\t'), r('ผู้ปกครองของ..................................................ชั้นมัธยมศึกษาปีที่....../......')], { tabs: TAB, before: 60 }),
     body(r('{body}'), { indent: { firstLine: cm(2.5) }, before: 60 }),
@@ -114,7 +114,8 @@ const save = (name, doc) => Packer.toBuffer(doc).then(b => fs.writeFileSync(`${o
     ['ลงชื่อ.................................ผู้รับผิดชอบโครงการ', '({owner})'], ['ลงชื่อ.................................ผู้ควบคุม', '({supervisor})'],
   ].map((ls, i) => new TableCell({ width: { size: scol[i], type: WidthType.DXA }, borders: noB, children: ls.map(t => P(r(t), { align: C })) })) })] });
   const kids = [
-    P([...brk(), r('แบบลงทะเบียนเข้าร่วม{event} ห้องเรียนพิเศษวิทยาศาสตร์ คณิตศาสตร์ โรงเรียนกุดชุมวิทยาคม', { bold: true })], { align: C }),
+    P([...brk(), r('แบบลงทะเบียนเข้าร่วม{event}', { bold: true })], { align: C }),
+    P(r('ห้องเรียนพิเศษวิทยาศาสตร์ คณิตศาสตร์ โรงเรียนกุดชุมวิทยาคม', { bold: true }), { align: C }),
     P(r('{date_line}'), { align: C }),
     P(r('ณ {place}'), { align: C }),
     P(r('ระดับชั้นมัธยมศึกษาปีที่ {cls}', { bold: true }), { align: C, after: 60 }),

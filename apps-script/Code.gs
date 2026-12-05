@@ -42,7 +42,8 @@ function doPost(e) {
     lock.waitLock(20000);
     try {
       if (body.action === 'addPayment') return addPayment_(body.row || {});
-      if (body.action === 'updatePayment') return updatePayment_(body.id, body.fields || {});
+      if (body.action === 'checkAdmin') { checkAdmin_(body.admin); return { ok: true, admin: true }; }
+      if (body.action === 'updatePayment') { checkAdmin_(body.admin); return updatePayment_(body.id, body.fields || {}); }
       throw new Error('ไม่รู้จักคำสั่ง ' + body.action);
     } finally {
       lock.releaseLock();
@@ -112,6 +113,13 @@ function lastRowByColA_(sh) {
   const a = sh.getRange(1, 1, n, 1).getValues();
   for (let i = a.length - 1; i >= 0; i--) if (String(a[i][0]).trim() !== '') return i + 1;
   return 1;
+}
+
+// หลังบ้าน: แก้สถานะ/ยอดใช้จริง/ปิดรายการ ต้องใช้ ADMIN_KEY (ตั้งในคุณสมบัติของสคริปต์) แยกจาก KEY ปกติ
+function checkAdmin_(admin) {
+  const k = PropertiesService.getScriptProperties().getProperty('ADMIN_KEY');
+  if (!k) throw new Error('ยังไม่ได้ตั้ง ADMIN_KEY ในคุณสมบัติของสคริปต์');
+  if (admin !== k) throw new Error('รหัสผู้ดูแลไม่ถูกต้อง');
 }
 
 function checkKey_(key) {
