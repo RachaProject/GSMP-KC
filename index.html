@@ -6,7 +6,7 @@
 <title>GSMP-KC · ระบบเอกสารห้องเรียนพิเศษวิทย์–คณิต</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=22">
+<link rel="stylesheet" href="style.css?v=23">
 </head>
 <body>
 <header class="top">
@@ -151,6 +151,7 @@
         <label>ค่าที่พัก: บาท/คืน/ห้อง <input id="t-h_rate" inputmode="decimal" value="0"></label>
         <label>ค่าที่พัก: จำนวนห้อง <input id="t-h_rooms" inputmode="numeric" value="0"></label>
         <label>ค่าอาหารนักเรียน: บาท/คน <input id="t-f_rate" inputmode="decimal" value="0"></label>
+        <label>ค่าอาหารนักเรียนเป็นแบบ <select id="t-f_mode"><option value="cash">แจกเงินสด (เบี้ยเลี้ยงนักเรียน)</option><option value="hire">จ้างทำอาหาร (ค่าอาหารและอาหารว่าง)</option></select></label>
         <label>ค่าลงทะเบียน (บาท) <input id="t-r_total" inputmode="decimal" value="0"></label>
         <label>ไปด้วยรถ <select id="t-car"><option value="gov">รถยนต์ราชการ</option><option value="own">รถยนต์ส่วนตัว</option><option value="none">อื่น ๆ (ระบุ)</option></select></label>
         <label>ทะเบียนรถ / อื่น ๆ <input id="t-plate"></label>
@@ -185,6 +186,23 @@
         <label>ส่งใช้ภายใน (วัน) <input id="t-due_days" inputmode="numeric"></label>
       </div>
       <p class="muted small">รายการในใบยืมดึงจากตารางค่าใช้จ่ายด้านบน ยกเว้นค่าจ้างเหมาบริการรถโดยสาร (จ่ายผ่านการจัดจ้าง ไม่อยู่ในใบยืม)</p>
+    </div>
+
+    <div class="card">
+      <h2>รายงานการเดินทางไปราชการ (ทำหลังกลับ · แบบ 8708)</h2>
+      <div class="fields">
+        <label>คำสั่งไปราชการที่ (จากงานบุคคล) <input id="t-order_no" placeholder="เช่น 409/2569"></label>
+        <label>คำสั่งลงวันที่ <input id="t-order_date" placeholder="เช่น 29 เดือนตุลาคม พ.ศ. 2569"></label>
+        <label>วิทยฐานะผู้ขอ <input id="t-rank" placeholder="เช่น ครูชำนาญการพิเศษ"></label>
+        <label>ออกเดินทางเวลา (น.) <input id="t-leave_time" placeholder="เช่น 05.30"></label>
+        <label>กลับถึงเวลา (น.) <input id="t-back_time" placeholder="เช่น 20.00"></label>
+        <label>ออก/กลับจาก <select id="t-from"><option value="office">สำนักงาน</option><option value="home">บ้านพัก</option></select></label>
+        <label>สัญญายืมเลขที่ <input id="t-loan_no" placeholder="เว้นว่างได้"></label>
+        <label>สัญญายืมลงวันที่ <input id="t-loan_date" placeholder="เว้นว่างได้"></label>
+      </div>
+      <p class="muted small">ได้ ส่วนที่ 1 ใบเบิก + ส่วนที่ 2 หลักฐานการจ่าย (20 คน/หน้า) · ถ้าค่าอาหารนักเรียนเป็นแบบแจกเงินสด จะมีใบสำคัญรับเงินนักเรียน (เอกสารแนบ 2) ต่อท้าย ถ้าไม่มี รายงานเฉพาะครู</p>
+      <button class="btn ghost" id="gen-report">ออกรายงานไปราชการ (.docx)</button>
+      <div id="report-msg" class="note"></div>
     </div>
 
     <div class="card actions">
@@ -291,7 +309,7 @@
 
 <script src="lib/pizzip.min.js"></script>
 <script src="lib/docxtemplater.min.js"></script>
-<script src="lib/thai.js?v=22"></script>
-<script src="app.js?v=22"></script>
+<script src="lib/thai.js?v=23"></script>
+<script src="app.js?v=23"></script>
 </body>
 </html>
