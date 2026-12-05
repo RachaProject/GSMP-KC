@@ -15,21 +15,24 @@ const S = { data: null, live: false, level: 'ม.ต้น', term: 2, onlyTest: 
 
 // ---------- การตั้งค่าและการเชื่อมชีต ----------
 const cfg = {
-  get url() { try { return localStorage.getItem('gsmp.url') || ''; } catch { return ''; } },
+  get url() { try { return localStorage.getItem('gsmp.url') || (window.GSMP && GSMP.url) || ''; } catch { return (window.GSMP && GSMP.url) || ''; } },
+  get token() { try { return localStorage.getItem('gsmp.token') || ''; } catch { return ''; } },
+  get user() { try { return JSON.parse(localStorage.getItem('gsmp.user') || 'null'); } catch { return null; } },
+  saveLogin(token, user) { try { if (token) { localStorage.setItem('gsmp.token', token); localStorage.setItem('gsmp.user', JSON.stringify(user)); } else { localStorage.removeItem('gsmp.token'); localStorage.removeItem('gsmp.user'); } } catch {} },
   get key() { try { return localStorage.getItem('gsmp.key') || ''; } catch { return ''; } },
   get admin() { try { return localStorage.getItem('gsmp.admin') || ''; } catch { return ''; } },
   saveAdmin(v) { try { v ? localStorage.setItem('gsmp.admin', v) : localStorage.removeItem('gsmp.admin'); } catch {} },
-  save(url, key) { try { localStorage.setItem('gsmp.url', url); localStorage.setItem('gsmp.key', key); } catch {} },
+  save(url) { try { url && url !== (window.GSMP && GSMP.url) ? localStorage.setItem('gsmp.url', url) : localStorage.removeItem('gsmp.url'); } catch {} },
 };
 
 async function api(method, payload) {
   if (!cfg.url) throw new Error('ยังไม่ได้ตั้งค่า URL ของบัญชีคุมงบ');
   let res;
   if (method === 'GET') {
-    const q = new URLSearchParams({ key: cfg.key, ...(payload || {}) });
+    const q = new URLSearchParams({ what: 'public', ...(payload || {}) }); // สาธารณะ: ไม่ส่งรหัสใด ๆ
     res = await fetch(cfg.url + '?' + q.toString());
   } else {
-    res = await fetch(cfg.url, { method: 'POST', body: JSON.stringify({ key: cfg.key, admin: cfg.admin, ...payload }) });
+    res = await fetch(cfg.url, { method: 'POST', body: JSON.stringify({ token: cfg.token, key: cfg.key || undefined, admin: cfg.admin || undefined, ...payload }) });
   }
   const j = await res.json();
   if (j.ok === false) throw new Error(j.error);
@@ -40,21 +43,84 @@ async function load() {
   const conn = $('#conn');
   try {
     if (cfg.url) {
-      S.data = await api('GET');
+      S.user = null;
+      if (cfg.token || cfg.key) {
+        try { const d = await api('POST', { action: 'data' }); S.user = d.user || cfg.user; S.data = d; }
+        catch (e) { if (/เข้าสู่ระบบ|บัตรผ่าน|ไม่พบชื่อ/.test(e.message)) cfg.saveLogin(''); else throw e; }
+      }
+      if (!S.user) S.data = await api('GET');
       S.live = true;
       if (!S.data.estimates) S.data.estimates = (await (await fetch('data/base.json')).json()).estimates || [];
-      conn.textContent = 'เชื่อมบัญชีคุมงบแล้ว';
-      conn.className = 'pill ok';
+      conn.textContent = S.user ? S.user.name : 'ดูได้ทุกคน · ขอใช้ต้องเข้าสู่ระบบ';
+      conn.className = S.user ? 'pill ok' : 'pill';
     } else throw new Error('offline');
   } catch (e) {
     S.data = await (await fetch('data/base.json')).json();
-    S.live = false;
+    S.live = false; S.user = null;
     conn.textContent = e.message === 'offline' ? 'ใช้ข้อมูลตั้งต้น (ยังไม่เชื่อมชีต)' : 'เชื่อมชีตไม่ได้: ' + e.message;
     conn.className = 'pill';
   }
+  renderUser();
   renderActs();
   renderLedger();
   renderCal();
+}
+// S.auth = เชื่อมชีตและเข้าสู่ระบบแล้ว (บันทึกลงบัญชีคุมได้)
+Object.defineProperty(S, 'auth', { get() { return S.live && !!S.user; } });
+
+// ---------- เข้าสู่ระบบ (ครูห้องเรียนพิเศษ) ----------
+function renderUser() {
+  const b = $('#login-btn');
+  b.hidden = !cfg.url;
+  b.textContent = S.user ? 'ออกจากระบบ' : 'เข้าสู่ระบบ';
+  const sel = $('#l-name');
+  const ts = (S.data.teachers || []).filter(t => t['ชื่อ-สกุล']);
+  sel.innerHTML = '<option value="">— เลือกชื่อ —</option>' + ['ม.ต้น', 'ม.ปลาย'].map(lv => `<optgroup label="ห้องเรียนพิเศษ ${lv}">` +
+    ts.filter(t => t['ระดับที่สังกัด'] === lv).map(t => `<option data-has="${t.hasPin === false ? 0 : 1}">${esc(t['ชื่อ-สกุล'])}</option>`).join('') + '</optgroup>').join('');
+  try { const last = localStorage.getItem('gsmp.lastName'); if (last) sel.value = last; } catch {}
+  loginMode();
+  $('#pin-card').hidden = !S.user;
+}
+function loginMode() {
+  const o = $('#l-name').selectedOptions[0];
+  const first = !!o && o.dataset.has === '0';
+  $('#l-pin2-wrap').hidden = !first;
+  $('#l-pin-label').firstChild.textContent = first ? 'ตั้ง PIN ใหม่ (ตัวเลข 6 หลัก) ' : 'PIN ';
+  $('#l-note').textContent = first ? 'เข้าใช้ครั้งแรก: ตั้ง PIN ของตัวเอง 6 หลัก จำไว้ใช้ครั้งต่อไป ไม่มีใครเห็น PIN นี้ รวมถึงผู้ดูแล' : '';
+}
+function showLogin(next) {
+  S.afterLogin = next || null;
+  $('#l-pin').value = $('#l-pin2').value = ''; $('#l-msg').textContent = '';
+  show('login');
+}
+async function doLogin() {
+  const name = $('#l-name').value, pin = $('#l-pin').value.trim(), m = $('#l-msg');
+  const first = !$('#l-pin2-wrap').hidden;
+  m.className = 'note warn';
+  if (!name) { m.textContent = 'เลือกชื่อก่อน'; return; }
+  if (!/^\d{6}$/.test(pin)) { m.textContent = 'PIN เป็นตัวเลข 6 หลัก'; return; }
+  if (first && pin !== $('#l-pin2').value.trim()) { m.textContent = 'PIN สองช่องไม่ตรงกัน'; return; }
+  m.className = 'note'; m.textContent = 'กำลังเข้าสู่ระบบ...';
+  try {
+    const r = await api('POST', { action: 'login', name, pin });
+    cfg.saveLogin(r.token, r.user);
+    try { localStorage.setItem('gsmp.lastName', name); } catch {}
+    await load();
+    const next = S.afterLogin; S.afterLogin = null;
+    if (next) openSet(next); else show('acts');
+  } catch (e) { m.className = 'note warn'; m.textContent = e.message; }
+}
+async function changePin() {
+  const m = $('#cp-msg'), old = $('#cp-old').value.trim(), nw = $('#cp-new').value.trim();
+  m.className = 'note warn';
+  if (!/^\d{6}$/.test(nw)) { m.textContent = 'PIN ใหม่ต้องเป็นตัวเลข 6 หลัก'; return; }
+  if (nw !== $('#cp-new2').value.trim()) { m.textContent = 'PIN ใหม่สองช่องไม่ตรงกัน'; return; }
+  try {
+    const r = await api('POST', { action: 'login', name: S.user.name, pin: old, newPin: nw });
+    cfg.saveLogin(r.token, r.user);
+    $('#cp-old').value = $('#cp-new').value = $('#cp-new2').value = '';
+    m.className = 'note ok'; m.textContent = 'เปลี่ยน PIN แล้ว';
+  } catch (e) { m.textContent = e.message; }
 }
 
 // ---------- หน้า กิจกรรม ----------
@@ -118,8 +184,8 @@ function openForm(code) {
   initLoan('f', a, 30);
   actChanged();
   renderEst(a);
-  $('#f-record').checked = S.live;
-  $('#f-record').disabled = !S.live;
+  $('#f-record').checked = S.auth;
+  $('#f-record').disabled = !S.auth;
   $('#gen-msg').textContent = '';
   renderItems();
   show('form');
@@ -264,8 +330,8 @@ async function genApproval(extra = []) {
         when: s0 ? (s0 === e0 ? 'ในวันที่ ' : 'ระหว่างวันที่ ') + rangeText(s0, e0) : '', place: $('#f-place').value, tag: s0 || $('#f-date').value });
       msg.textContent += lt ? ` · ใบยืม ${Thai.money(lt)} บาท` : ' · ไม่มีรายการที่ต้องยืม';
     }
-    if (!S.live && $('#f-act_start').value) addLocalEvent({ code: a[H.code], title: a[H.name], start: $('#f-act_start').value, end: $('#f-act_end').value || $('#f-act_start').value, place: $('#f-place').value, kind: 'กิจกรรม' });
-    if ($('#f-record').checked && S.live) {
+    if (!S.auth && $('#f-act_start').value) addLocalEvent({ code: a[H.code], title: a[H.name], start: $('#f-act_start').value, end: $('#f-act_end').value || $('#f-act_start').value, place: $('#f-place').value, kind: 'กิจกรรม' });
+    if ($('#f-record').checked && S.auth) {
       const r = await api('POST', { action: 'addPayment', row: {
         year: d.year, activity: a[H.code], date: $('#f-date').value, title: 'ขออนุญาตดำเนินกิจกรรม ' + a[H.name],
         requester: a[H.owner], amount: t, borrow: 'ไม่ยืม', status: 'ขออนุมัติ',
@@ -420,7 +486,7 @@ function openTravel(code) {
   $('#t-driver').value = ''; $('#t-car').value = 'gov'; $('#t-driver-wrap').hidden = $('#t-tp03').hidden = false;
   $('#t-night').checked = /ค้างคืน/.test(a[H.note] || '');
   applyNight();
-  $('#t-record').checked = S.live; $('#t-record').disabled = !S.live;
+  $('#t-record').checked = S.auth; $('#t-record').disabled = !S.auth;
   $('#travel-msg').textContent = '';
   show('travel');
 }
@@ -591,8 +657,8 @@ async function genTravel(opt = {}) {
         when: s0 ? (s0 === e0 ? 'ในวันที่ ' : 'ระหว่างวันที่ ') + rangeText(s0, e0) : '', place: $('#t-place').value, tag: s0 })) k++;
     }
     msg.className = 'note ok'; msg.textContent = `ดาวน์โหลดเอกสาร ${k} ฉบับแล้ว`;
-    if (!S.live) addLocalEvent({ code: a[H.code], title: 'ไปราชการ: ' + $('#t-subject').value, start: $('#t-start').value, end: $('#t-end').value || $('#t-start').value, place: $('#t-place').value, kind: 'ไปราชการ' });
-    if ($('#t-record').checked && S.live && x.total) {
+    if (!S.auth) addLocalEvent({ code: a[H.code], title: 'ไปราชการ: ' + $('#t-subject').value, start: $('#t-start').value, end: $('#t-end').value || $('#t-start').value, place: $('#t-place').value, kind: 'ไปราชการ' });
+    if ($('#t-record').checked && S.auth && x.total) {
       const r = await api('POST', { action: 'addPayment', row: {
         year: d.year, activity: $('#t-src').value, date: $('#t-date').value, title: 'ไปราชการ: ' + $('#t-subject').value,
         requester: req, amount: opt.teacherOnly ? (S.travelItems || []).reduce((z, it) => z + amountOf(it), 0) : x.total, borrow: 'ไม่ยืม', status: 'ขออนุมัติ', note: 'กิจกรรม ' + a[H.code],
@@ -634,10 +700,10 @@ function renderSummary() {
 
 function renderLedger() {
   renderSummary();
-  $('#led-admin').hidden = !(S.live && cfg.admin);
+  $('#led-admin').hidden = !(S.auth && cfg.admin);
   const pays = S.data.payments || [];
   const t = $('#pay-table');
-  if (!S.live) { t.innerHTML = '<tr><td class="empty">ยังไม่เชื่อมบัญชีคุมงบ ไปที่ "ตั้งค่า" ก่อน</td></tr>'; return; }
+  if (!S.auth) { t.innerHTML = '<tr><td class="empty">ยังไม่เชื่อมบัญชีคุมงบ ไปที่ "ตั้งค่า" ก่อน</td></tr>'; return; }
   if (!pays.length) { t.innerHTML = '<tr><td class="empty">ยังไม่มีรายการเบิก</td></tr>'; return; }
   t.innerHTML = `<thead><tr><th>เลขที่</th><th>กิจกรรม</th><th>เรื่อง</th><th>ผู้ขอ / ผู้ยืม</th><th class="r">ยอดขอ</th><th class="r">ใช้จริง</th><th>สถานะ</th><th></th></tr></thead><tbody>` +
     pays.map(p => `<tr>
@@ -746,7 +812,7 @@ function openStudent(code) {
   $('#s-order_date').valueAsDate = new Date(); $('#s-letter_date').valueAsDate = new Date();
   $('#s-kind').value = /แข่ง|เลิศ/.test(a[H.name] + (a[H.note] || '')) ? 'contest' : /ค้างคืน|ค่าย/.test(a[H.name] + (a[H.note] || '')) ? 'camp' : 'school';
   $('#s-classes').value = a[H.level] === 'ม.ต้น' ? '1/1, 2/1, 3/1' : '4/1, 5/1, 6/1';
-  $('#s-pull').disabled = !S.live;
+  $('#s-pull').disabled = !S.auth;
   S.groups = presetGroups($('#s-kind').value, a, studentCtx());
   renderGroups(); renderSupervisors(); autoTexts(true);
   $('#student-msg').textContent = '';
@@ -757,7 +823,7 @@ async function pullStudents() {
   const msg = $('#student-msg');
   try {
     const want = $('#s-classes').value.split(/[,\s]+/).map(x => x.replace(/^ม\./, '')).filter(Boolean);
-    const r = await api('GET', { what: 'students' });
+    const r = await api('POST', { action: 'students' });
     const rows = (r.students || []).filter(x => !want.length || want.includes(String(x['ชั้น/ห้อง']).replace(/^ม\./, '')));
     if (!rows.length) { msg.className = 'note warn'; msg.textContent = 'ไม่พบรายชื่อในแท็บ "นักเรียน" ของชีตสำหรับห้องที่เลือก'; return; }
     $('#s-students').value = S.stText[S.act[H.code]] = rows.map(x => `${x['รหัสประจำตัว']} ${x['คำนำหน้า']}${x['ชื่อ']} ${x['นามสกุล']} ${String(x['ชั้น/ห้อง']).replace(/^ม\./, '')}`).join('\n');
@@ -905,6 +971,7 @@ function syncCommon() {
   travelCalc();
 }
 function openSet(code) {
+  if (cfg.url && !S.user) { showLogin(code); return; } // ขอใช้ต้องเข้าสู่ระบบก่อน (ไม่เชื่อมชีต = โหมดทดลอง)
   openForm(code); openTravel(code); openStudent(code);
   const a = S.act;
   $('#set-head').innerHTML = `<div class="muted small">${esc(PROJECT(a[H.level]))}</div><h1>${esc(a[H.code])} · ${esc(a[H.name])}</h1><div class="muted">ผู้รับผิดชอบกิจกรรม: ${esc(a[H.owner])}</div>`;
@@ -922,7 +989,7 @@ const rankOf = n => (RANK.find(([re]) => re.test(n)) || [0, 99])[1];
 async function genSet() {
   const a = S.act, m = S.mode, msg = $('#set-msg');
   msg.className = 'note'; msg.textContent = 'กำลังออกเอกสาร...';
-  $('#f-record').checked = $('#t-record').checked = $('#set-record').checked && S.live;
+  $('#f-record').checked = $('#t-record').checked = $('#set-record').checked && S.auth;
   S.collect = [];
   try {
     const travel = m === 'contest' || m === 'camp';
@@ -958,7 +1025,7 @@ async function genSet() {
     const docs = S.collect.map((d, i) => ({ ...d, i })).sort((p, q) => rankOf(p.name) - rankOf(q.name) || p.i - q.i);
     S.collect = null;
     const merged = await mergeDocx(docs.map(d => d.blob));
-    download(merged, safeName(`ชุดเอกสาร-${a[H.code]}-${$('#c-event').value.slice(0, 40)}-${$('#c-start').value || 'ไม่ระบุวัน'}.docx`));
+    download(merged, safeName(`ชุดเอกสาร-${a[H.code]}-${$('#c-event').value.slice(0, 40).trim()}-${$('#c-start').value || 'ไม่ระบุวัน'}.docx`));
     msg.className = 'note ok';
     msg.textContent = `ดาวน์โหลดไฟล์เดียว ${docs.length} ฉบับ เรียงตามลำดับยื่น: ` + docs.map((d, i) => `${i + 1}) ${d.name.replace(/\.docx$/, '').replace(/^\d+ /, '')}`).join(' · ');
   } catch (e) {
@@ -1050,15 +1117,21 @@ document.addEventListener('DOMContentLoaded', () => {
   ['#t-km', '#t-km_rate', '#t-src_used', '#t-start', '#t-end', '#t-a_rate', '#t-a_days', '#t-t_total', '#t-h_nights', '#t-h_rate', '#t-h_rooms', '#t-students', '#t-f_rate', '#t-r_total', '#t-src']
     .forEach(id => $(id).addEventListener('input', travelCalc));
   $('#reload').onclick = load;
-  $('#s-url').value = cfg.url; $('#s-key').value = cfg.key;
+  $('#s-url').value = cfg.url;
+  $('#login-btn').onclick = () => { if (S.user) { cfg.saveLogin(''); cfg.saveAdmin(''); load(); show('acts'); } else showLogin(); };
+  $('#l-name').addEventListener('change', loginMode);
+  $('#l-go').onclick = doLogin;
+  $('#l-pin').addEventListener('keydown', e => { if (e.key === 'Enter' && $('#l-pin2-wrap').hidden) doLogin(); });
+  $('#cp-go').onclick = changePin;
   $('#s-admin').value = cfg.admin;
   $('#s-save').onclick = async () => {
-    cfg.save($('#s-url').value.trim(), $('#s-key').value.trim());
+    cfg.save($('#s-url').value.trim());
     cfg.saveAdmin($('#s-admin').value.trim());
     const m = $('#s-msg');
     try {
       await api('GET'); let t = 'เชื่อมสำเร็จ';
-      if (cfg.admin) { try { await api('POST', { action: 'checkAdmin' }); t += ' · เข้าหลังบ้านได้'; } catch (e2) { cfg.saveAdmin(''); t += ' · รหัสผู้ดูแลไม่ถูกต้อง (' + e2.message + ')'; } }
+      if (cfg.admin && !S.user) { cfg.saveAdmin(''); t += ' · ต้องเข้าสู่ระบบก่อนจึงใช้รหัสผู้ดูแลได้'; }
+      else if (cfg.admin) { try { await api('POST', { action: 'checkAdmin' }); t += ' · เข้าหลังบ้านได้'; } catch (e2) { cfg.saveAdmin(''); t += ' · รหัสผู้ดูแลไม่ถูกต้อง (' + e2.message + ')'; } }
       m.className = 'note ok'; m.textContent = t; load();
     }
     catch (e) { m.className = 'note warn'; m.textContent = 'เชื่อมไม่สำเร็จ: ' + e.message; }

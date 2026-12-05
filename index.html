@@ -6,7 +6,7 @@
 <title>GSMP-KC · ระบบเอกสารห้องเรียนพิเศษวิทย์–คณิต</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=26">
+<link rel="stylesheet" href="style.css?v=27">
 </head>
 <body>
 <header class="top">
@@ -19,7 +19,7 @@
       <div class="muted small">โรงเรียนกุดชุมวิทยาคม</div>
     </div>
   </div>
-  <div id="conn" class="pill">ยังไม่เชื่อมบัญชีคุมงบ</div>
+  <div class="row gap"><div id="conn" class="pill">ยังไม่เชื่อมบัญชีคุมงบ</div><button class="btn ghost" id="login-btn" hidden>เข้าสู่ระบบ</button></div>
 </header>
 
 <nav class="tabs" aria-label="เมนูหลัก">
@@ -344,13 +344,38 @@
     <div class="card" id="cal-list"></div>
   </section>
 
+  <section id="view-login" class="view" hidden>
+    <div class="card narrow">
+      <h2>เข้าสู่ระบบครูห้องเรียนพิเศษ</h2>
+      <p class="muted">บัญชีคุมงบและปฏิทินดูได้ทุกคน การขอใช้งบและออกเอกสารต้องเข้าสู่ระบบ ระบบบันทึกชื่อผู้ทำรายการไว้ในบัญชีคุม (ทำแทนกันได้ ผู้รับผิดชอบและผู้ยืมยังกรอกตามจริง)</p>
+      <div class="fields">
+        <label class="wide">ชื่อ-สกุล <select id="l-name"></select></label>
+        <label id="l-pin-label">PIN <input id="l-pin" type="password" inputmode="numeric" maxlength="6" autocomplete="current-password"></label>
+        <label id="l-pin2-wrap" hidden>ยืนยัน PIN อีกครั้ง <input id="l-pin2" type="password" inputmode="numeric" maxlength="6" autocomplete="new-password"></label>
+      </div>
+      <p class="muted small" id="l-note"></p>
+      <button class="btn" id="l-go">เข้าสู่ระบบ</button>
+      <div id="l-msg" class="note"></div>
+      <p class="muted small">ลืม PIN: แจ้งหัวหน้าห้องเรียนพิเศษให้ล้าง PIN แล้วตั้งใหม่</p>
+    </div>
+  </section>
+
   <section id="view-settings" class="view" hidden>
+    <div class="card" id="pin-card" hidden>
+      <h2>เปลี่ยน PIN</h2>
+      <div class="fields">
+        <label>PIN เดิม <input id="cp-old" type="password" inputmode="numeric" maxlength="6"></label>
+        <label>PIN ใหม่ <input id="cp-new" type="password" inputmode="numeric" maxlength="6"></label>
+        <label>ยืนยัน PIN ใหม่ <input id="cp-new2" type="password" inputmode="numeric" maxlength="6"></label>
+      </div>
+      <button class="btn" id="cp-go">เปลี่ยน PIN</button>
+      <div id="cp-msg" class="note"></div>
+    </div>
     <div class="card">
       <h2>เชื่อมบัญชีคุมงบ (Google Sheet)</h2>
-      <p class="muted">ใส่ URL ของ Apps Script (ลงท้ายด้วย /exec) และรหัสลับ KEY ที่ตั้งไว้ ข้อมูลนี้เก็บในเบราว์เซอร์เครื่องนี้เท่านั้น ไม่ขึ้น GitHub</p>
+      <p class="muted">ปกติไม่ต้องแก้ ระบบใช้ URL ที่ตั้งไว้ใน config.js · รหัสผู้ดูแลใช้เฉพาะหัวหน้าวิชาการ/หัวหน้าห้องเรียนพิเศษ (ต้องเข้าสู่ระบบก่อน)</p>
       <div class="fields">
         <label class="wide">URL ของ Apps Script <input id="s-url" placeholder="https://script.google.com/macros/s/.../exec"></label>
-        <label>รหัสลับ (KEY) <input id="s-key" type="password"></label>
         <label>รหัสผู้ดูแล (เฉพาะหัวหน้าวิชาการ/หัวหน้าห้องเรียนพิเศษ) <input id="s-admin" type="password" placeholder="เว้นว่างได้"></label>
       </div>
       <button class="btn" id="s-save">บันทึกและทดสอบ</button>
@@ -359,10 +384,11 @@
   </section>
 </main>
 
+<script src="config.js?v=27"></script>
 <script src="lib/pizzip.min.js"></script>
 <script src="lib/docxtemplater.min.js"></script>
-<script src="lib/thai.js?v=26"></script>
-<script src="lib/merge.js?v=26"></script>
-<script src="app.js?v=26"></script>
+<script src="lib/thai.js?v=27"></script>
+<script src="lib/merge.js?v=27"></script>
+<script src="app.js?v=27"></script>
 </body>
 </html>
